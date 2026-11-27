@@ -510,3 +510,39 @@ def test_scheduler_preserves_locked_sessions():
     assert pinned[0]["period"] == "10:00 AM - 11:00 AM"
 
 
+def test_swap_timetable_slot_end_to_end(monkeypatch):
+    monkeypatch.setenv("STRICT_AUTH_TESTS", "1")
+    import db
+    client = app.app.test_client()
+    hod_token = get_auth_token("hod.cse@clashfree.edu")
+
+    original_tt = list(db._memory_store.get("timetable", []))
+    original_vers = list(db._memory_store.get("timetable_versions", []))
+    try:
+        db._memory_store["timetable_versions"] = [{
+            "id": 999, "version_number": 999, "name": "Test Swap Ver",
+            "department": "CSE", "is_active": True, "status": "ACTIVE"
+        }]
+        db._memory_store["timetable"] = [{
+            "version_id": 999, "department": "CSE", "section": "Division A",
+            "day": "Monday", "period": "9:00 AM - 10:00 AM", "periods": ["9:00 AM - 10:00 AM"],
+            "subject": "DSA", "faculty_code": "VHP", "room": "CR-01", "is_lab": False
+        }]
+        res = client.post("/api/timetable/swap-slot", json={
+            "department": "CSE",
+            "day_a": "Monday",
+            "period_a": "9:00 AM - 10:00 AM",
+            "section_a": "Division A",
+            "target_day": "Tuesday",
+            "target_period": "10:00 AM - 11:00 AM"
+        }, headers={"Authorization": f"Bearer {hod_token}"})
+        assert res.status_code == 200, res.get_json()
+        assert res.get_json()["success"] is True
+        updated = db.get_timetable(version_id=999, department="CSE")
+        assert updated[0]["day"] == "Tuesday"
+        assert updated[0]["period"] == "10:00 AM - 11:00 AM"
+    finally:
+        db._memory_store["timetable"] = original_tt
+        db._memory_store["timetable_versions"] = original_vers
+
+
