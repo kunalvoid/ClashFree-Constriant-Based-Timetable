@@ -1989,7 +1989,7 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
         });
         if (res.success) {
           if (notify) notify(res.message, "success");
-          await load();
+          await loadAll();
         } else if (notify) {
           notify(res.error || "Could not toggle slot lock", "error");
         }
@@ -2011,15 +2011,21 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
         if (notify) notify("Select a scheduled lecture first, then click the target slot.", "error");
         return;
       }
-      setSwapSource({ day, period: slot.period, subject: slotSessions[0].subject });
+      setSwapSource({
+        day,
+        period: slotSessions[0].period || slot.period,
+        slotPeriod: slot.period,
+        subject: slotSessions[0].subject,
+      });
       return;
     }
 
-    if (swapSource.day === day && swapSource.period === slot.period) {
+    if (swapSource.day === day && (swapSource.slotPeriod === slot.period || swapSource.period === slot.period)) {
       setSwapSource(null);
       return;
     }
 
+    const targetPeriod = (slotSessions && slotSessions.length > 0 && slotSessions[0].period) || slot.period;
     const payload = {
       department,
       day_a: swapSource.day,
@@ -2027,28 +2033,33 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
       section_a: curDivObj?.name || selectedDivision,
       year_a: curDivObj?.year || "",
       target_day: day,
-      target_period: slot.period,
+      target_period: targetPeriod,
       force: false,
     };
 
-    let res = await api.swapTimetableSlot(payload);
-    if (res.clash_detected && res.conflicts?.length) {
-      const proceed = window.confirm(
-        `Clash Warning:\n\n• ${res.conflicts.join("\n• ")}\n\nDo you still want to force this swap?`
-      );
-      if (!proceed) {
-        setSwapSource(null);
-        return;
+    try {
+      let res = await api.swapTimetableSlot(payload);
+      if (res.clash_detected && res.conflicts?.length) {
+        const proceed = window.confirm(
+          `Clash Warning:\n\n• ${res.conflicts.join("\n• ")}\n\nDo you still want to force this swap?`
+        );
+        if (!proceed) {
+          setSwapSource(null);
+          return;
+        }
+        res = await api.swapTimetableSlot({ ...payload, force: true });
       }
-      res = await api.swapTimetableSlot({ ...payload, force: true });
-    }
 
-    setSwapSource(null);
-    if (res.success) {
-      if (notify) notify(res.message || "Slot swapped successfully", "success");
-      loadData();
-    } else {
-      if (notify) notify(res.error || "Could not swap slot", "error");
+      setSwapSource(null);
+      if (res.success) {
+        if (notify) notify(res.message || "Slot swapped successfully", "success");
+        await loadAll();
+      } else if (notify) {
+        notify(res.error || "Could not swap slot", "error");
+      }
+    } catch {
+      setSwapSource(null);
+      if (notify) notify("Failed to swap slot", "error");
     }
   };
 
@@ -2505,7 +2516,7 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
                       }
 
                       const s = slotSessions[0];
-                      const isSelectedSwap = swapSource && swapSource.day === day && swapSource.period === slot.period;
+                      const isSelectedSwap = swapSource && swapSource.day === day && (swapSource.slotPeriod === slot.period || swapSource.period === slot.period);
                       const isLocked = Boolean(s.is_locked);
                       return (
                         <td

@@ -1284,8 +1284,14 @@ def swap_timetable_slot():
             return normalize_year_code(row.get("year")) == normalize_year_code(year_a)
         return True
 
-    source_rows = [r for r in all_rows if r.get("day") == day_a and r.get("period") == period_a and _same_div(r)]
-    target_rows = [r for r in all_rows if r.get("day") == target_day and r.get("period") == target_period and _same_div(r)]
+    def _period_matches(p1, p2):
+        return scheduler.format_time_12h(p1) == scheduler.format_time_12h(p2)
+
+    norm_period_a = scheduler.format_time_12h(period_a)
+    norm_target_period = scheduler.format_time_12h(target_period)
+
+    source_rows = [r for r in all_rows if r.get("day") == day_a and _period_matches(r.get("period"), norm_period_a) and _same_div(r)]
+    target_rows = [r for r in all_rows if r.get("day") == target_day and _period_matches(r.get("period"), norm_target_period) and _same_div(r)]
 
     if not source_rows:
         return jsonify({"success": False, "error": "No scheduled session found in the selected source slot."}), 404
@@ -1325,14 +1331,14 @@ def swap_timetable_slot():
 
     for r in source_rows:
         r["day"] = target_day
-        r["period"] = target_period
+        r["period"] = norm_target_period
         if isinstance(r.get("periods"), list):
-            r["periods"] = [target_period]
+            r["periods"] = [norm_target_period]
     for r in target_rows:
         r["day"] = day_a
-        r["period"] = period_a
+        r["period"] = norm_period_a
         if isinstance(r.get("periods"), list):
-            r["periods"] = [period_a]
+            r["periods"] = [norm_period_a]
 
     db.save_timetable(all_rows, version_id=ver_id, department=dept)
 
