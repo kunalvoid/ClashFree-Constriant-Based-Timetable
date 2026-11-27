@@ -17,7 +17,14 @@ from flask import request, jsonify
 # ---------------------------------------------------------------------------
 # CONFIGURATION & SECRETS
 # ---------------------------------------------------------------------------
-SECRET_KEY = os.getenv("SECRET_KEY", "clashfree-secret-salt-key-2026-secure-token-engine")
+_DEFAULT_SECRET_KEY = "clashfree-secret-salt-key-2026-secure-token-engine"
+SECRET_KEY = os.getenv("SECRET_KEY", "").strip() or _DEFAULT_SECRET_KEY
+_IS_PROD = os.getenv("FLASK_ENV", "").lower() == "production" or os.getenv("REQUIRE_PROD_SECRETS", "").lower() in ("1", "true", "yes")
+if SECRET_KEY == _DEFAULT_SECRET_KEY:
+    if _IS_PROD:
+        raise RuntimeError("SECRET_KEY environment variable must be set to a strong random value in production.")
+    import warnings
+    warnings.warn("Using default development SECRET_KEY. Set SECRET_KEY in .env before public hosting.", stacklevel=2)
 TOKEN_EXPIRY_DEFAULT = 24 * 3600  # 1 day
 TOKEN_EXPIRY_REMEMBER = 30 * 24 * 3600  # 30 days
 

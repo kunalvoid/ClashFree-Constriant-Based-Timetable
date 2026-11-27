@@ -1956,6 +1956,7 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
 
   const canEditSchedule = ["SUPER_ADMIN", "HOD", "TIMETABLE_CREATOR"].includes(currentRole);
   const [swapMode, setSwapMode] = useState(false);
+  const [lockMode, setLockMode] = useState(false);
   const [swapSource, setSwapSource] = useState(null);
 
   const handleCopyStudentLink = () => {
@@ -1973,7 +1974,32 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
   };
 
   const handleDivisionSlotClick = async (day, slot, slotSessions) => {
-    if (!swapMode || !canEditSchedule) return;
+    if (!canEditSchedule) return;
+
+    if (lockMode) {
+      if (!slotSessions || slotSessions.length === 0) return;
+      const target = slotSessions[0];
+      try {
+        const res = await api.toggleTimetableSlotLock({
+          department,
+          day,
+          period: target.period || slot.period,
+          section: curDivObj?.name || selectedDivision,
+          batch: target.batch || null,
+        });
+        if (res.success) {
+          if (notify) notify(res.message, "success");
+          await load();
+        } else if (notify) {
+          notify(res.error || "Could not toggle slot lock", "error");
+        }
+      } catch {
+        if (notify) notify("Failed to toggle slot lock", "error");
+      }
+      return;
+    }
+
+    if (!swapMode) return;
     const isLab = slotSessions && slotSessions.length > 0 && slotSessions[0].is_lab;
     if (isLab) {
       if (notify) notify("2-hour lab blocks cannot be swapped individually.", "error");
@@ -2084,17 +2110,33 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
                 🔗 Student Share Link
               </button>
               {canEditSchedule && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    setSwapMode(!swapMode);
-                    setSwapSource(null);
-                  }}
-                  style={swapMode ? { background: "#7c3aed", color: "#fff", borderColor: "#7c3aed" } : {}}
-                >
-                  {swapMode ? "✓ Done Swapping" : "✏️ Swap Slots"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setSwapMode(!swapMode);
+                      setLockMode(false);
+                      setSwapSource(null);
+                    }}
+                    style={swapMode ? { background: "#7c3aed", color: "#fff", borderColor: "#7c3aed" } : {}}
+                  >
+                    {swapMode ? "✓ Done Swapping" : "✏️ Swap Slots"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setLockMode(!lockMode);
+                      setSwapMode(false);
+                      setSwapSource(null);
+                    }}
+                    style={lockMode ? { background: "#d97706", color: "#fff", borderColor: "#d97706" } : {}}
+                    title="Pin/lock slots so they stay fixed when re-generating"
+                  >
+                    {lockMode ? "✓ Done Pinning" : "🔒 Pin / Lock Slots"}
+                  </button>
+                </>
               )}
               <a
                 href={api.getExportTimetableUrl(department, selectedDivision)}
@@ -2464,19 +2506,28 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
 
                       const s = slotSessions[0];
                       const isSelectedSwap = swapSource && swapSource.day === day && swapSource.period === slot.period;
+                      const isLocked = Boolean(s.is_locked);
                       return (
                         <td
                           key={slotIdx}
                           onClick={() => handleDivisionSlotClick(day, slot, slotSessions)}
                           style={{
-                            cursor: swapMode ? "pointer" : "default",
-                            outline: isSelectedSwap ? "3px solid #7c3aed" : swapMode ? "1px dashed #c4b5fd" : undefined,
-                            background: isSelectedSwap ? "#f3e8ff" : undefined,
+                            cursor: (swapMode || lockMode) ? "pointer" : "default",
+                            outline: isSelectedSwap ? "3px solid #7c3aed" : lockMode ? "1px dashed #f59e0b" : swapMode ? "1px dashed #c4b5fd" : undefined,
+                            background: isSelectedSwap ? "#f3e8ff" : isLocked ? "#fffbeb" : undefined,
                           }}
-                          title={swapMode ? (swapSource ? `Swap with ${swapSource.subject}` : "Click to select for swap") : undefined}
+                          title={
+                            lockMode
+                              ? (isLocked ? "Click to unlock slot" : "Click to lock/pin slot")
+                              : swapMode
+                                ? (swapSource ? `Swap with ${swapSource.subject}` : "Click to select for swap")
+                                : undefined
+                          }
                         >
                           <div className="cell-lecture">
-                            <div className="course-code">{s.subject}</div>
+                            <div className="course-code">
+                              {s.subject} {isLocked && <span title="Pinned / Locked">🔒</span>}
+                            </div>
                             <div className="fac-code">{s.faculty_code}</div>
                             <div className="room-tag">{s.room}</div>
                           </div>
@@ -3628,6 +3679,7 @@ function GenerateTimetableView({ department, selectedYear, selectedSem, availabl
   const [deptDivs, setDeptDivs] = useState([]);
   const [selectedDivs, setSelectedDivs] = useState([]);
   const [versionLabel, setVersionLabel] = useState("");
+  const [notifyFaculty, setNotifyFaculty] = useState(false);
 
   const STAGES = [
     "Preparing teaching requirements from curriculum...",
@@ -3675,7 +3727,9 @@ function GenerateTimetableView({ department, selectedYear, selectedSem, availabl
         year: scopeYear || undefined,
         semester: scopeSem || undefined,
         division_filter: selectedDivs.length > 0 ? selectedDivs : undefined,
-        version_name: versionLabel.trim() || undefined
+        version_name: versionLabel.trim() || undefined,
+        preserve_locked: true,
+        notify_faculty: notifyFaculty,
       };
 
       const res = await api.generateTimetable(payload);
@@ -3789,6 +3843,15 @@ function GenerateTimetableView({ department, selectedYear, selectedSem, availabl
             })}
           </div>
         </div>
+
+        <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "0.86rem", fontWeight: 600, color: "#334155", cursor: "pointer" }}>
+          <input
+            type="checkbox"
+            checked={notifyFaculty}
+            onChange={(e) => setNotifyFaculty(e.target.checked)}
+          />
+          📧 Email department faculty when the new timetable is published (pinned/locked slots are preserved automatically)
+        </label>
       </div>
 
       {/* Algorithm Engine Execution Card */}
@@ -4536,7 +4599,7 @@ function SettingsView({ department, notify }) {
                   <td>
                     <button
                       className="btn btn-secondary"
-                      onClick={() => handleRemoveSlot(idx)}
+                      onClick={() => handleDeleteSlot(idx)}
                       style={{ padding: "4px 10px", fontSize: "0.8rem", color: "#dc2626", borderColor: "#fecaca", background: "#fff5f5" }}
                     >
                       ✕ Remove
@@ -4549,10 +4612,10 @@ function SettingsView({ department, notify }) {
         </div>
 
         <div style={{ marginTop: "14px", display: "flex", gap: "10px" }}>
-          <button className="btn" onClick={handleSaveSlots} style={{ background: "#2563eb" }}>
+          <button className="btn" onClick={handleSaveAll} style={{ background: "#2563eb" }}>
             💾 Save All Period Settings
           </button>
-          <button className="btn btn-secondary" onClick={fetchSlots}>
+          <button className="btn btn-secondary" onClick={load}>
             ↺ Reload from Server
           </button>
         </div>

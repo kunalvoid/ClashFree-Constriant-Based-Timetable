@@ -117,7 +117,28 @@ ClashFree Timetable Platform Administration
     print(f"URL: {reset_url}")
     print(f"=======================================================\n")
 
-    # If SMTP is configured, attempt real email transmission
+    return _send_email_message(
+        to_email=to_email,
+        subject=subject,
+        text_content=text_content,
+        html_content=html_content,
+        success_msg=f"Password reset email sent to {to_email}.",
+        fallback_msg="Password reset instructions generated. Link logged to server terminal.",
+        console_note=reset_url,
+    )
+
+
+def _send_email_message(
+    to_email: str,
+    subject: str,
+    text_content: str,
+    html_content: str,
+    success_msg: str,
+    fallback_msg: str,
+    console_note: str = "",
+) -> tuple[bool, str]:
+    """Shared SMTP / console-fallback email dispatcher."""
+    config = get_mailer_config()
     if config["host"] and config["user"]:
         try:
             msg = MIMEMultipart("alternative")
@@ -125,21 +146,17 @@ ClashFree Timetable Platform Administration
             msg["From"] = f'"{config["from_name"]}" <{config["from_email"]}>'
             msg["To"] = to_email
 
-            part1 = MIMEText(text_content, "plain", "utf-8")
-            part2 = MIMEText(html_content, "html", "utf-8")
-            msg.attach(part1)
-            msg.attach(part2)
+            msg.attach(MIMEText(text_content, "plain", "utf-8"))
+            msg.attach(MIMEText(html_content, "html", "utf-8"))
 
             context = ssl.create_default_context()
             if config["port"] == 465:
-                # SSL Direct Connection
                 with smtplib.SMTP_SSL(config["host"], config["port"], context=context, timeout=15) as server:
                     server.ehlo()
                     if config["password"]:
                         server.login(config["user"], config["password"])
                     server.sendmail(config["from_email"], [to_email], msg.as_string())
             else:
-                # STARTTLS Connection (port 587 or 25)
                 with smtplib.SMTP(config["host"], config["port"], timeout=15) as server:
                     server.ehlo()
                     if config["use_tls"]:
@@ -149,11 +166,47 @@ ClashFree Timetable Platform Administration
                         server.login(config["user"], config["password"])
                     server.sendmail(config["from_email"], [to_email], msg.as_string())
 
-            return True, f"Password reset email sent to {to_email}."
+            return True, success_msg
         except Exception as e:
-            err_msg = f"Failed to send email via SMTP ({e}). Reset link is logged in server console: {reset_url}"
+            err_msg = f"Failed to send email via SMTP ({e}). {console_note}"
             print(f"[ClashFree Mailer Warning] {err_msg}")
             return False, err_msg
-    else:
-        # Development / Sandbox mode: SMTP not set up yet
-        return True, f"Password reset instructions generated. Link logged to server terminal."
+    return True, fallback_msg
+
+
+def send_timetable_published_email(
+    to_email: str,
+    recipient_name: str,
+    department: str,
+    version_name: str,
+    public_url: str,
+) -> tuple[bool, str]:
+    """Notify faculty/staff when a new timetable version is published for their department."""
+    to_email = to_email.strip().lower()
+    subject = f"[{department}] New Timetable Published: {version_name}"
+    text_content = (
+        f"Hello {recipient_name or 'Faculty'},\n\n"
+        f"A new timetable ({version_name}) has been published for the {department} department.\n"
+        f"View the live schedule here: {public_url}\n\n"
+        f"Regards,\nClashFree Timetable Portal\n"
+    )
+    html_content = (
+        f"<div style='font-family:Segoe UI,Arial,sans-serif;padding:24px;background:#0b0f19;color:#f1f5f9;'>"
+        f"<div style='max-width:560px;margin:0 auto;background:#111827;border:1px solid #7c3aed;border-radius:12px;padding:28px;'>"
+        f"<h2 style='margin:0 0 12px;color:#a78bfa;'>ClashFree Timetable Update</h2>"
+        f"<p style='color:#cbd5e1;'>Hello <strong>{recipient_name or 'Faculty'}</strong>,</p>"
+        f"<p style='color:#cbd5e1;'>A new timetable version (<strong>{version_name}</strong>) is now active for <strong>{department}</strong>.</p>"
+        f"<p style='margin:24px 0;'><a href='{public_url}' style='background:#7c3aed;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600;'>View Published Timetable &rarr;</a></p>"
+        f"<p style='font-size:12px;color:#94a3b8;'>Direct link: {public_url}</p>"
+        f"</div></div>"
+    )
+    print(f"[ClashFree Mailer] Timetable publish notice -> {to_email} ({department}: {version_name})")
+    return _send_email_message(
+        to_email=to_email,
+        subject=subject,
+        text_content=text_content,
+        html_content=html_content,
+        success_msg=f"Notification sent to {to_email}.",
+        fallback_msg="Notification logged to server terminal.",
+        console_note=public_url,
+    )

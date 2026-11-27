@@ -602,6 +602,15 @@ export async function swapTimetableSlot(payload) {
   return { status: res.status, ...data };
 }
 
+export async function toggleTimetableSlotLock(payload) {
+  const res = await authFetch(`${API_BASE}/timetable/toggle-lock`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return res.json();
+}
+
 export async function fetchPublicTimetable(department = "CSE", division = "", year = "", semester = "") {
   const params = new URLSearchParams({ department });
   if (division) params.set("division", division);

@@ -226,6 +226,8 @@ def auth_forgot_password():
 
 @app.route("/api/auth/reset-password", methods=["POST"])
 def auth_reset_password():
+    if not check_rate_limit("reset_password", max_requests=10, window_seconds=300):
+        return jsonify({"success": False, "error": "Too many password reset attempts. Please wait a few minutes."}), 429
     data = request.json or {}
     token = (data.get("token") or "").strip()
     new_password = data.get("password") or ""
@@ -1353,6 +1355,54 @@ def swap_timetable_slot():
     })
 
 
+@app.route("/api/timetable/toggle-lock", methods=["POST"])
+def toggle_timetable_slot_lock():
+    """Pin or unpin a timetable slot so it stays fixed during CSP re-generation."""
+    payload = request.json or {}
+    dept = payload.get("department", "CSE")
+    allowed, err_msg, code = check_action_permission(action="write", dept=dept)
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
+
+    day = payload.get("day")
+    period = payload.get("period")
+    section = payload.get("section")
+    batch = payload.get("batch") or None
+    if not all([day, period, section]):
+        return jsonify({"success": False, "error": "day, period, and section are required."}), 400
+
+    versions = db.get_timetable_versions()
+    dept_versions = [v for v in versions if (v.get("department") or "CSE") == dept]
+    active_ver = next((v for v in dept_versions if v.get("is_active")), dept_versions[0] if dept_versions else None)
+    ver_id = payload.get("version_id") or (active_ver["id"] if active_ver else 1)
+
+    all_rows = db.get_timetable(version_id=ver_id, department=dept)
+    if not all_rows:
+        return jsonify({"success": False, "error": "No active timetable found."}), 404
+
+    updated_state = None
+    for r in all_rows:
+        if (
+            r.get("day") == day
+            and r.get("period") == period
+            and (r.get("section") == section or r.get("division") == section)
+            and ((r.get("batch") or None) == batch)
+        ):
+            new_val = not bool(r.get("is_locked", False)) if payload.get("is_locked") is None else bool(payload.get("is_locked"))
+            r["is_locked"] = new_val
+            updated_state = new_val
+
+    if updated_state is None:
+        return jsonify({"success": False, "error": "Matching slot not found."}), 404
+
+    db.save_timetable(all_rows, version_id=ver_id, department=dept)
+    return jsonify({
+        "success": True,
+        "is_locked": updated_state,
+        "message": f"{'Locked' if updated_state else 'Unlocked'} {section} ({day} {period})"
+    })
+
+
 def normalize_sem_code(val):
     if val is None:
         return ""
@@ -1454,6 +1504,12 @@ def run_scheduler():
         if sem_filter: scope_desc += f" {sem_filter}"
         if div_filter: scope_desc += f" Divs: {', '.join(div_filter)}"
 
+        preserve_locked = payload.get("preserve_locked", True)
+        locked_sessions = []
+        if preserve_locked:
+            existing_rows = db.get_timetable(department=dept) or []
+            locked_sessions = [r for r in existing_rows if r.get("is_locked")]
+
         success, message, timetable_rows, conflicts, meta = scheduler.generate_timetable(
             faculty_list=faculty,
             room_list=rooms,
@@ -1465,7 +1521,8 @@ def run_scheduler():
             department=dept,
             approved_sharing=sharing_reqs,
             days=days,
-            requirements=requirements
+            requirements=requirements,
+            locked_sessions=locked_sessions
         )
 
         if success:
@@ -1519,6 +1576,10 @@ def run_scheduler():
                     department_code=dept
                 )
 
+            notified_count = 0
+            if payload.get("notify_faculty"):
+                notified_count = _notify_department_faculty(dept, new_version["name"])
+
             return jsonify({
                 "success": True,
                 "message": message,
@@ -1528,7 +1589,8 @@ def run_scheduler():
                 "scope": scope_desc,
                 "metadata": meta,
                 "clash_history": meta.get("clash_history", []),
-                "conflicts": []
+                "conflicts": [],
+                "notified_faculty_count": notified_count
             })
         else:
             return jsonify({
@@ -1559,6 +1621,39 @@ def run_scheduler():
         }), 500
 
 
+def _notify_department_faculty(dept: str, version_name: str) -> int:
+    """Send timetable publish email notifications to department faculty/users with an email."""
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+    public_url = f"{frontend_url}/?public_timetable=1&department={dept}"
+    sent = 0
+    seen_emails = set()
+    try:
+        for u in db.get_all_users() or []:
+            email = (u.get("email") or "").strip().lower()
+            if not email or email in seen_emails:
+                continue
+            roles = u.get("roles") or []
+            in_dept = any(
+                (r.get("department_code") or "").upper() == dept.upper()
+                or r.get("role") in (auth.ROLE_SUPER_ADMIN, auth.ROLE_HOD, auth.ROLE_TIMETABLE_CREATOR)
+                for r in roles
+            )
+            if in_dept:
+                seen_emails.add(email)
+                ok, _ = mailer.send_timetable_published_email(
+                    to_email=email,
+                    recipient_name=u.get("full_name") or "Faculty",
+                    department=dept,
+                    version_name=version_name,
+                    public_url=public_url,
+                )
+                if ok:
+                    sent += 1
+    except Exception as exc:
+        app.logger.warning(f"Faculty publish notification error: {exc}")
+    return sent
+
+
 # ---------------------------------------------------------------------------
 # 13. TIMETABLE VERSIONS
 # ---------------------------------------------------------------------------
@@ -1566,11 +1661,17 @@ def run_scheduler():
 def manage_versions():
     dept = request.args.get("department")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_timetable_versions(department=dept))
     elif request.method == "POST":
         payload = request.json or {}
         vid = payload.get("version_id")
         dept = payload.get("department") or dept
+        allowed, err_msg, code = check_action_permission(action="write", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         if vid:
             db.set_active_version(int(vid), department=dept)
             return jsonify({"success": True, "active_version_id": vid})
@@ -1611,6 +1712,9 @@ def restore_version_endpoint(vid):
 @app.route("/api/faculty-workload", methods=["GET"])
 def get_faculty_workload():
     dept = request.args.get("department", "CSE")
+    allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     faculty_list = db.get_all_faculty(dept)
     timetable = db.get_timetable(department=dept)
 
@@ -1669,6 +1773,9 @@ def get_academic_load_report():
     Faculty Name | Designation | Class/Year | Div/Batch | Course | Lec Hours | Lab Hours | Direct Contact | Project | Seminar | Grand Total
     """
     dept = request.args.get("department", "CSE")
+    allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     faculty_list = db.get_all_faculty(dept)
     timetable = db.get_timetable(department=dept)
 
@@ -1736,6 +1843,9 @@ def get_academic_load_report():
 def get_conflicts():
     try:
         dept = request.args.get("department", "CSE")
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         faculty = db.get_all_faculty(dept)
         rooms = db.get_all_rooms(dept)
         subjects = db.get_all_subjects(dept)
@@ -1780,6 +1890,9 @@ def get_conflicts():
 @app.route("/api/clash-history", methods=["GET"])
 def get_clash_history_api():
     """Returns the Clash Resolution History log."""
+    allowed, err_msg, code = check_action_permission(action="read")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     history = db.get_clash_history()
     return jsonify(history)
 
@@ -2226,6 +2339,9 @@ def _build_collegiate_matrix_sheet(ws, dept, div_name, div_sessions, subjects=No
 @app.route("/api/export/timetable", methods=["GET"])
 def export_timetable_excel():
     dept = request.args.get("department", "CSE")
+    allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     division = request.args.get("division", "").strip()
     timetable = db.get_timetable(department=dept)
     subjects = db.get_all_subjects(dept_code=dept)
@@ -2308,6 +2424,9 @@ def apply_structure_preset():
     Applies the standardized institutional schedule and structure preset.
     Sets strict 12-hour AM/PM time slots, 6-day week, and bell schedule.
     """
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     preset_slots = [
         {"period": "9:00 AM - 10:00 AM", "type": "TEACHING",   "is_morning": True,  "start_time": "9:00 AM", "end_time": "10:00 AM", "order_index": 1},
         {"period": "10:00 AM - 11:00 AM", "type": "TEACHING",   "is_morning": True,  "start_time": "10:00 AM", "end_time": "11:00 AM", "order_index": 2},
@@ -2350,6 +2469,9 @@ def apply_structure_preset():
 @app.route("/api/export/workload", methods=["GET"])
 def export_workload_excel():
     dept = request.args.get("department", "CSE")
+    allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     res = get_academic_load_report()
     data = res.get_json()
 

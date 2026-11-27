@@ -435,7 +435,7 @@ def test_public_student_timetable_and_swap_permission(monkeypatch):
     assert "sessions" in pub_data
     assert "faculty_map" in pub_data
 
-    # FACULTY cannot swap timetable slots
+    # FACULTY cannot swap timetable slots or toggle slot locks
     fac_token = get_auth_token("faculty.cse@clashfree.edu")
     res_swap_denied = client.post("/api/timetable/swap-slot", json={
         "department": "CSE",
@@ -446,5 +446,67 @@ def test_public_student_timetable_and_swap_permission(monkeypatch):
         "target_period": "10:00-11:00"
     }, headers={"Authorization": f"Bearer {fac_token}"})
     assert res_swap_denied.status_code == 403
+
+    res_lock_denied = client.post("/api/timetable/toggle-lock", json={
+        "department": "CSE",
+        "day": "Monday",
+        "period": "9:00 AM - 10:00 AM",
+        "section": "Division A"
+    }, headers={"Authorization": f"Bearer {fac_token}"})
+    assert res_lock_denied.status_code == 403
+
+    # Reports & exports require authentication
+    assert client.get("/api/faculty-workload?department=CSE").status_code == 401
+    assert client.get("/api/conflicts?department=CSE").status_code == 401
+    assert client.get("/api/export/timetable?department=CSE").status_code == 401
+    assert client.get("/api/timetable-versions?department=CSE").status_code == 401
+    assert client.get("/api/faculty-workload?department=CSE", headers={"Authorization": f"Bearer {fac_token}"}).status_code == 200
+
+
+def test_scheduler_preserves_locked_sessions():
+    import scheduler
+    faculty = [
+        {"name": "Prof. A", "code": "PA", "department": "CSE", "subjects": ["Math"], "available_from": "09:00", "available_to": "17:00", "max_load": 18}
+    ]
+    rooms = [
+        {"name": "CR-101", "type": "Classroom", "capacity": 80, "department": "CSE", "is_active": True}
+    ]
+    subjects = [
+        {"name": "Math", "code": "CS101", "department": "CSE", "lectures_per_week": 2, "labs_per_week": 0, "requires_lab": False}
+    ]
+    divisions = [
+        {"name": "Division A", "department_code": "CSE", "strength": 60}
+    ]
+    slots = [
+        {"period": "9:00 AM - 10:00 AM", "type": "TEACHING", "is_morning": True, "order_index": 1},
+        {"period": "10:00 AM - 11:00 AM", "type": "TEACHING", "is_morning": True, "order_index": 2},
+    ]
+    locked = [{
+        "day": "Wednesday",
+        "period": "10:00 AM - 11:00 AM",
+        "periods": ["10:00 AM - 11:00 AM"],
+        "section": "Division A",
+        "subject": "Math",
+        "faculty_code": "PA",
+        "room": "CR-101",
+        "is_locked": True,
+    }]
+    ok, msg, rows, conflicts, _ = scheduler.generate_timetable(
+        faculty_list=faculty,
+        room_list=rooms,
+        subject_list=subjects,
+        division_list=divisions,
+        batch_list=[],
+        time_slots=slots,
+        department="CSE",
+        days=["Monday", "Tuesday", "Wednesday"],
+        locked_sessions=locked,
+    )
+    assert ok is True, msg
+    assert len(rows) == 2
+    pinned = [r for r in rows if r.get("is_locked")]
+    assert len(pinned) == 1
+    assert pinned[0]["day"] == "Wednesday"
+    assert pinned[0]["period"] == "10:00 AM - 11:00 AM"
 
 

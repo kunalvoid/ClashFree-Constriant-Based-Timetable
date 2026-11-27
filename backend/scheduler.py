@@ -834,7 +834,8 @@ def generate_timetable(
     department: str = "CSE",
     approved_sharing: list = None,
     days: list = None,
-    requirements: list = None
+    requirements: list = None,
+    locked_sessions: list = None
 ):
     """
     Main timetable generator with CSP + MRV + Backtracking.
@@ -932,10 +933,43 @@ def generate_timetable(
             {"active_rooms": len(active_rooms), "total_sessions": len(sessions)}
         )
 
-    # Step 3: Backtracking with MRV & Clash Tracking
+    # Step 3: Pre-assign any pinned / locked sessions, then Backtracking with MRV
+    initial_assignments = {}
+    locked_sids = set()
+    remaining_sessions = list(sessions)
+    if locked_sessions:
+        room_by_name = {r.get("name"): r for r in active_rooms}
+        fac_by_code = {f.get("code"): f for f in faculty_list}
+        for ls in locked_sessions:
+            if not ls.get("is_locked"):
+                continue
+            ls_div = ls.get("section") or ls.get("division")
+            ls_subj = ls.get("subject")
+            ls_batch = ls.get("batch") or None
+            ls_day = ls.get("day")
+            ls_periods = ls.get("periods") or ([ls.get("period")] if ls.get("period") else [])
+            ls_periods = tuple(format_time_12h(p) for p in ls_periods if p)
+            room_obj = room_by_name.get(ls.get("room"))
+            fac_obj = fac_by_code.get(ls.get("faculty_code"))
+            if not (ls_div and ls_subj and ls_day and ls_periods and room_obj and fac_obj):
+                continue
+            match_idx = next(
+                (
+                    i for i, s in enumerate(remaining_sessions)
+                    if s["division"] == ls_div
+                    and s["subject"] == ls_subj
+                    and (s.get("batch") or None) == ls_batch
+                ),
+                None
+            )
+            if match_idx is not None:
+                matched = remaining_sessions.pop(match_idx)
+                initial_assignments[matched["id"]] = ((ls_day, ls_periods), room_obj, fac_obj)
+                locked_sids.add(matched["id"])
+
     step_counter = [0]
     clash_tracker = {"counter": 101, "log": []}
-    result = _backtrack(list(sessions), {}, domains, step_counter, clash_tracker)
+    result = _backtrack(remaining_sessions, initial_assignments, domains, step_counter, clash_tracker)
 
     if result is None:
         explanations = diagnose_infeasibility(
@@ -994,7 +1028,8 @@ def generate_timetable(
                 "faculty_name": faculty.get("name", ""),
                 "room": room.get("name", ""),
                 "room_type": room.get("type", "Classroom"),
-                "is_lab": s["is_lab"]
+                "is_lab": s["is_lab"],
+                "is_locked": sid in locked_sids
             })
 
     timetable_rows.sort(key=lambda r: (r["day_order"], _period_order_map.get(r["period"], 99), r["section"], r.get("batch") or ""))

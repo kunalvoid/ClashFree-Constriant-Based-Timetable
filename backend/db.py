@@ -171,15 +171,21 @@ def is_network_online():
     _network_is_online = False
     return False
 
+REQUIRE_SUPABASE = os.getenv("REQUIRE_SUPABASE", "").lower() in ("1", "true", "yes")
+
 def get_client():
     global _client
     if not is_configured() or not is_network_online():
+        if REQUIRE_SUPABASE:
+            raise RuntimeError("REQUIRE_SUPABASE is enabled, but Supabase is not configured or unreachable.")
         return None
     if _client is None:
         try:
             from supabase import create_client
             _client = create_client(SUPABASE_URL, SUPABASE_KEY)
-        except Exception:
+        except Exception as exc:
+            if REQUIRE_SUPABASE:
+                raise RuntimeError(f"Failed to initialize Supabase client: {exc}") from exc
             _client = None
     return _client
 
