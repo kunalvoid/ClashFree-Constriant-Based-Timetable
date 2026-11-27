@@ -1,48 +1,10 @@
 // frontend/src/LoginPage.jsx
 // ClashFree Enterprise Sign-In Screen
 // Two-column split layout, dark violet SaaS theme, responsive mobile stack,
-// Supabase Auth integration, session management, and role testing presets.
+// Supabase Auth integration, session management, and role-based access control.
 
 import React, { useState } from "react";
 import * as api from "./api";
-
-const DEMO_ACCOUNTS = [
-  {
-    role: "SUPER_ADMIN",
-    label: "Super Admin",
-    email: "superadmin@clashfree.edu",
-    designation: "Platform Architect",
-    scope: "Platform-wide (All Colleges & Depts)"
-  },
-  {
-    role: "INSTITUTIONAL_VIEWER",
-    label: "Principal (Institutional Viewer)",
-    email: "principal@clashfree.edu",
-    designation: "Principal & Campus Director",
-    scope: "College-wide Read-Only"
-  },
-  {
-    role: "HOD",
-    label: "HOD (CSE)",
-    email: "hod.cse@clashfree.edu",
-    designation: "Professor & HOD CSE",
-    scope: "CSE Department Full Control"
-  },
-  {
-    role: "TIMETABLE_CREATOR",
-    label: "Timetable Creator (CSE)",
-    email: "creator.cse@clashfree.edu",
-    designation: "Asst. Professor & Coordinator",
-    scope: "CSE Scheduling & Generation"
-  },
-  {
-    role: "FACULTY",
-    label: "Faculty (CSE)",
-    email: "faculty.cse@clashfree.edu",
-    designation: "Assistant Professor",
-    scope: "CSE Department Timetable Viewer"
-  }
-];
 
 export default function LoginPage({ onLoginSuccess }) {
   const [email, setEmail] = useState("");
@@ -55,8 +17,6 @@ export default function LoginPage({ onLoginSuccess }) {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetLoading, setResetLoading] = useState(false);
-  const [showDemoDrawer, setShowDemoDrawer] = useState(false);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage("");
@@ -105,13 +65,6 @@ export default function LoginPage({ onLoginSuccess }) {
     } finally {
       setResetLoading(false);
     }
-  };
-
-  const selectDemoAccount = (acc) => {
-    setEmail(acc.email);
-    setPassword("ClashFree@2026");
-    setErrorMessage("");
-    setInfoMessage(`Loaded test account for ${acc.label}`);
   };
 
   return (
@@ -453,55 +406,13 @@ export default function LoginPage({ onLoginSuccess }) {
               </form>
             )}
 
-            {/* Divider "or" */}
-            <div className="login-divider">
-              <span>or</span>
-            </div>
-
             {/* Secure & Trusted Badge */}
             <div className="login-secure-footer">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "#a855f7" }}>
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 <path d="m9 12 2 2 4-4" />
               </svg>
-              <span>Secure & Trusted</span>
-            </div>
-
-            {/* Test Credentials / Quick Role Testing Drawer */}
-            <div className="login-demo-section">
-              <button
-                type="button"
-                className="login-demo-toggle-btn"
-                onClick={() => setShowDemoDrawer(!showDemoDrawer)}
-              >
-                <span>🔑 Test Credentials & Role Presets</span>
-                <span>{showDemoDrawer ? "▲" : "▼"}</span>
-              </button>
-
-              {showDemoDrawer && (
-                <div className="login-demo-drawer">
-                  <p className="login-demo-instruction">
-                    Click any role below to prefill credentials (password: <code>ClashFree@2026</code>):
-                  </p>
-                  <div className="login-demo-cards">
-                    {DEMO_ACCOUNTS.map((acc) => (
-                      <button
-                        key={acc.role}
-                        type="button"
-                        className="login-demo-badge"
-                        onClick={() => selectDemoAccount(acc)}
-                      >
-                        <div className="demo-badge-top">
-                          <span className="demo-role-name">{acc.label}</span>
-                          <span className="demo-designation">{acc.designation}</span>
-                        </div>
-                        <div className="demo-scope-text">{acc.scope}</div>
-                        <div className="demo-email-text">{acc.email}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <span>Secure &amp; Trusted</span>
             </div>
           </div>
         </div>
