@@ -591,3 +591,22 @@ export async function applyStructurePreset() {
 export function getExportWorkloadUrl(department = "CSE") {
   return `${API_BASE}/export/workload?department=${encodeURIComponent(department)}`;
 }
+
+export async function swapTimetableSlot(payload) {
+  const res = await authFetch(`${API_BASE}/timetable/swap-slot`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, ...data };
+}
+
+export async function fetchPublicTimetable(department = "CSE", division = "", year = "", semester = "") {
+  const params = new URLSearchParams({ department });
+  if (division) params.set("division", division);
+  if (year) params.set("year", year);
+  if (semester) params.set("semester", semester);
+  const res = await fetch(`${API_BASE}/public/timetable?${params.toString()}`);
+  return res.json();
+}

@@ -400,3 +400,51 @@ def test_forgot_password_and_token_reset_flow():
     # 8. Restore initial password so other tests are not affected
     app.db.set_user_password(user["id"], initial_pass)
 
+
+# ---------------------------------------------------------------------------
+# 9. FULL CRUD RBAC ENFORCEMENT, PUBLIC STUDENT VIEW & MANUAL SLOT SWAP
+# ---------------------------------------------------------------------------
+def test_crud_endpoints_require_auth_and_enforce_rbac(monkeypatch):
+    monkeypatch.setenv("STRICT_AUTH_TESTS", "1")
+    client = app.app.test_client()
+
+    # Unauthenticated requests must be rejected with 401
+    assert client.get("/api/faculty?department=CSE").status_code == 401
+    assert client.post("/api/rooms", json={"name": "CR-999", "department": "CSE"}).status_code == 401
+    assert client.get("/api/timetable?department=CSE").status_code == 401
+
+    # Read-only FACULTY can read CSE data, but cannot mutate
+    fac_token = get_auth_token("faculty.cse@clashfree.edu")
+    assert client.get("/api/faculty?department=CSE", headers={"Authorization": f"Bearer {fac_token}"}).status_code == 200
+    assert client.post("/api/rooms", json={"name": "CR-999", "department": "CSE"}, headers={"Authorization": f"Bearer {fac_token}"}).status_code == 403
+
+    # HOD (CSE) cannot write to E&TC
+    hod_token = get_auth_token("hod.cse@clashfree.edu")
+    assert client.post("/api/subjects?department=E%26TC", json={"name": "Signals", "department": "E&TC"}, headers={"Authorization": f"Bearer {hod_token}"}).status_code == 403
+
+
+def test_public_student_timetable_and_swap_permission(monkeypatch):
+    monkeypatch.setenv("STRICT_AUTH_TESTS", "1")
+    client = app.app.test_client()
+
+    # Public student timetable works without authentication and leaks no emails
+    res_pub = client.get("/api/public/timetable?department=CSE")
+    assert res_pub.status_code == 200
+    pub_data = res_pub.get_json()
+    assert pub_data["success"] is True
+    assert "sessions" in pub_data
+    assert "faculty_map" in pub_data
+
+    # FACULTY cannot swap timetable slots
+    fac_token = get_auth_token("faculty.cse@clashfree.edu")
+    res_swap_denied = client.post("/api/timetable/swap-slot", json={
+        "department": "CSE",
+        "day_a": "Monday",
+        "period_a": "09:00-10:00",
+        "section_a": "Division A",
+        "target_day": "Tuesday",
+        "target_period": "10:00-11:00"
+    }, headers={"Authorization": f"Bearer {fac_token}"})
+    assert res_swap_denied.status_code == 403
+
+

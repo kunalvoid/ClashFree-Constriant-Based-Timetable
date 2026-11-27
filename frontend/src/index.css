@@ -85,6 +85,7 @@ body {
 /* Main Content Area */
 .main-content {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -92,25 +93,89 @@ body {
 }
 
 .header {
-  height: 64px;
+  min-height: 64px;
+  height: auto;
+  flex-shrink: 0;
   background: #fff;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 28px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 
-.header-title {
-  font-size: 1.25rem;
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.header-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  white-space: nowrap;
+}
+
+.context-label {
+  font-size: 0.78rem;
+  color: #64748b;
   font-weight: 600;
 }
 
+.context-select {
+  border: none;
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.84rem;
+  outline: none;
+  cursor: pointer;
+}
+
+.context-select-dept {
+  max-width: 145px;
+  text-overflow: ellipsis;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.header-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .badge {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   padding: 4px 10px;
   border-radius: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge-success { background: #dcfce7; color: #15803d; }
@@ -1205,17 +1270,46 @@ tr:hover td {
 .user-profile-chip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 12px 4px 6px;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   border-radius: 9999px;
   font-size: 0.82rem;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.user-profile-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-profile-name {
+  font-weight: 700;
+  color: #1e293b;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+
+.user-profile-designation {
+  font-size: 0.68rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
 }
 
 .user-avatar-circle {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: linear-gradient(135deg, #7c3aed, #6366f1);
   color: #ffffff;
@@ -1223,17 +1317,19 @@ tr:hover td {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .user-role-pill {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 12px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .role-superadmin {
@@ -1276,6 +1372,41 @@ tr:hover td {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .app-container {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    padding: 14px 16px;
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .nav-item {
+    margin-bottom: 0;
+    padding: 8px 10px;
+    font-size: 0.84rem;
+  }
+  .main-content {
+    height: auto;
+    overflow-y: visible;
+  }
+  .header {
+    padding: 12px 16px;
+  }
+  .header-right {
+    margin-left: 0;
+  }
+  .content-body {
+    padding: 16px;
+  }
 }
 
 .btn-signout:hover {

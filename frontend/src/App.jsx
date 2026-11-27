@@ -5,9 +5,9 @@
 import React, { useState, useEffect } from "react";
 import * as api from "./api";
 import LoginPage from "./LoginPage";
-import DepartmentAccess from "./DepartmentAccess";
 import UserManagement from "./UserManagement";
 import ResetPasswordPage from "./ResetPasswordPage";
+import PublicTimetablePage from "./PublicTimetablePage";
 
 const ROLE_BADGES = {
   SUPER_ADMIN: { label: "Super Admin", className: "role-superadmin" },
@@ -61,7 +61,6 @@ const ALL_PAGES = [
   { id: "import", label: "Import Data", icon: "📥" },
   { id: "generate", label: "Generate Timetable", icon: "⚡" },
   { id: "versions", label: "Version History", icon: "📜" },
-  { id: "access", label: "Department Access", icon: "🔑" },
 ];
 
 export default function App() {
@@ -71,6 +70,22 @@ export default function App() {
     try {
       const params = new URLSearchParams(window.location.search);
       return params.get("reset_token");
+    } catch {
+      return null;
+    }
+  });
+  const [publicViewParams, setPublicViewParams] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("public_timetable") === "1") {
+        return {
+          department: params.get("department") || "CSE",
+          division: params.get("division") || "",
+          year: params.get("year") || "",
+          semester: params.get("semester") || "",
+        };
+      }
+      return null;
     } catch {
       return null;
     }
@@ -197,7 +212,7 @@ export default function App() {
     if (!currentUser) return [];
     if (isSuperAdmin) return ALL_PAGES.map(p => p.id);
     if (isHod) return ALL_PAGES.filter(p => p.id !== "users").map(p => p.id);
-    if (isCreator) return ALL_PAGES.filter(p => p.id !== "access" && p.id !== "users").map(p => p.id);
+    if (isCreator) return ALL_PAGES.filter(p => p.id !== "users").map(p => p.id);
     if (isViewer) return ["dashboard", "timetable", "rooms", "occupancy", "conflicts", "reports", "versions"];
     if (isFaculty) return ["dashboard", "timetable", "rooms", "occupancy", "conflicts", "reports"];
     return ["dashboard", "timetable"];
@@ -218,6 +233,24 @@ export default function App() {
     if (accessible.includes("ALL") || accessible.includes("ALL_COLLEGE")) return departments;
     return departments.filter(d => accessible.includes(d.code));
   })();
+
+  // 0. Public Student / Division Timetable View (no login required)
+  if (publicViewParams) {
+    return (
+      <PublicTimetablePage
+        department={publicViewParams.department}
+        division={publicViewParams.division}
+        year={publicViewParams.year}
+        semester={publicViewParams.semester}
+        onStaffLogin={() => {
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch {}
+          setPublicViewParams(null);
+        }}
+      />
+    );
+  }
 
   // 1. Password Reset Link opened from Email
   if (resetToken) {
@@ -285,64 +318,69 @@ export default function App() {
       {/* Main Content Area */}
       <main className="main-content">
         <header className="header">
-          <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
+          <div className="header-left">
             <div className="header-title">
               {ALL_PAGES.find((p) => p.id === activePage)?.label}
             </div>
 
-            {/* Department Context Pill */}
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", background: "#f8fafc", padding: "4px 8px", borderRadius: "8px", border: "1px solid #cbd5e1" }}>
-              <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: "500" }}>Dept:</span>
-              <select
-                value={selectedDept}
-                onChange={(e) => setSelectedDept(e.target.value)}
-                style={{ border: "none", background: "transparent", fontWeight: "700", color: "#1e40af", outline: "none", cursor: "pointer" }}
-              >
-                {userAllowedDepts.map((d) => (
-                  <option key={d.code} value={d.code}>{d.code} - {d.name}</option>
-                ))}
-                {userAllowedDepts.length === 0 && <option value="CSE">CSE</option>}
-              </select>
-            </div>
+            <div className="header-filters">
+              {/* Department Context Pill */}
+              <div className="context-pill">
+                <span className="context-label">Dept:</span>
+                <select
+                  className="context-select context-select-dept"
+                  value={selectedDept}
+                  onChange={(e) => setSelectedDept(e.target.value)}
+                  style={{ color: "#1e40af" }}
+                >
+                  {userAllowedDepts.map((d) => (
+                    <option key={d.code} value={d.code}>{d.code} - {d.name}</option>
+                  ))}
+                  {userAllowedDepts.length === 0 && <option value="CSE">CSE</option>}
+                </select>
+              </div>
 
-            {/* Academic Year / Year Context Pill */}
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", background: "#f8fafc", padding: "4px 8px", borderRadius: "8px", border: "1px solid #cbd5e1" }}>
-              <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: "500" }}>Year:</span>
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                style={{ border: "none", background: "transparent", fontWeight: "700", color: "#0f766e", outline: "none", cursor: "pointer" }}
-              >
-                <option value="ALL">All Years</option>
-                {availableYears.map((year) => <option key={year} value={year}>{year}</option>)}
-              </select>
-            </div>
+              {/* Academic Year / Year Context Pill */}
+              <div className="context-pill">
+                <span className="context-label">Year:</span>
+                <select
+                  className="context-select"
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  style={{ color: "#0f766e" }}
+                >
+                  <option value="ALL">All Years</option>
+                  {availableYears.map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+              </div>
 
-            {/* Semester Context Pill */}
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", background: "#f8fafc", padding: "4px 8px", borderRadius: "8px", border: "1px solid #cbd5e1" }}>
-              <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: "500" }}>Sem:</span>
-              <select
-                value={selectedSem}
-                onChange={(e) => setSelectedSem(e.target.value)}
-                style={{ border: "none", background: "transparent", fontWeight: "700", color: "#6d28d9", outline: "none", cursor: "pointer" }}
-              >
-                <option value="ALL">All Semesters</option>
-                {availableSemesters.map((semester) => <option key={semester} value={semester}>{semester}</option>)}
-              </select>
+              {/* Semester Context Pill */}
+              <div className="context-pill">
+                <span className="context-label">Sem:</span>
+                <select
+                  className="context-select"
+                  value={selectedSem}
+                  onChange={(e) => setSelectedSem(e.target.value)}
+                  style={{ color: "#6d28d9" }}
+                >
+                  <option value="ALL">All Semesters</option>
+                  {availableSemesters.map((semester) => <option key={semester} value={semester}>{semester}</option>)}
+                </select>
+              </div>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
+          <div className="header-right">
             {/* Authenticated User Profile Chip */}
             <div className="user-profile-chip">
               <div className="user-avatar-circle">
                 {currentUser.full_name?.split(" ").map(n => n[0]).slice(0, 2).join("") || "U"}
               </div>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ fontWeight: 700, color: "#1e293b", fontSize: "0.82rem", lineHeight: 1.1 }}>
+              <div className="user-profile-meta">
+                <div className="user-profile-name">
                   {currentUser.full_name}
                 </div>
-                <div style={{ fontSize: "0.7rem", color: "#64748b" }}>
+                <div className="user-profile-designation">
                   {currentUser.designation || "Faculty"}
                 </div>
               </div>
@@ -489,10 +527,6 @@ export default function App() {
 
           {activePage === "versions" && (
             <VersionHistoryView department={selectedDept} notify={notify} currentUser={currentUser} />
-          )}
-
-          {activePage === "access" && (
-            <DepartmentAccess department={selectedDept} currentUser={currentUser} onNotify={notify} />
           )}
         </div>
       </main>
@@ -1920,6 +1954,78 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
   const labs = rooms.filter(r => (r.type || "").toLowerCase() === "lab");
   const allBatches = Array.from(new Set(timetable.map(t => t.batch).filter(Boolean))).sort();
 
+  const canEditSchedule = ["SUPER_ADMIN", "HOD", "TIMETABLE_CREATOR"].includes(currentRole);
+  const [swapMode, setSwapMode] = useState(false);
+  const [swapSource, setSwapSource] = useState(null);
+
+  const handleCopyStudentLink = () => {
+    const params = new URLSearchParams({
+      public_timetable: "1",
+      department,
+      division: curDivObj?.name || selectedDivision || "",
+    });
+    if (curDivObj?.year) params.set("year", curDivObj.year);
+    if (curDivObj?.semester) params.set("semester", curDivObj.semester);
+    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      if (notify) notify(`Copied public Student Timetable link for ${curDivObj?.name || selectedDivision}!`, "success");
+    });
+  };
+
+  const handleDivisionSlotClick = async (day, slot, slotSessions) => {
+    if (!swapMode || !canEditSchedule) return;
+    const isLab = slotSessions && slotSessions.length > 0 && slotSessions[0].is_lab;
+    if (isLab) {
+      if (notify) notify("2-hour lab blocks cannot be swapped individually.", "error");
+      return;
+    }
+
+    if (!swapSource) {
+      if (!slotSessions || slotSessions.length === 0) {
+        if (notify) notify("Select a scheduled lecture first, then click the target slot.", "error");
+        return;
+      }
+      setSwapSource({ day, period: slot.period, subject: slotSessions[0].subject });
+      return;
+    }
+
+    if (swapSource.day === day && swapSource.period === slot.period) {
+      setSwapSource(null);
+      return;
+    }
+
+    const payload = {
+      department,
+      day_a: swapSource.day,
+      period_a: swapSource.period,
+      section_a: curDivObj?.name || selectedDivision,
+      year_a: curDivObj?.year || "",
+      target_day: day,
+      target_period: slot.period,
+      force: false,
+    };
+
+    let res = await api.swapTimetableSlot(payload);
+    if (res.clash_detected && res.conflicts?.length) {
+      const proceed = window.confirm(
+        `Clash Warning:\n\n• ${res.conflicts.join("\n• ")}\n\nDo you still want to force this swap?`
+      );
+      if (!proceed) {
+        setSwapSource(null);
+        return;
+      }
+      res = await api.swapTimetableSlot({ ...payload, force: true });
+    }
+
+    setSwapSource(null);
+    if (res.success) {
+      if (notify) notify(res.message || "Slot swapped successfully", "success");
+      loadData();
+    } else {
+      if (notify) notify(res.error || "Could not swap slot", "error");
+    }
+  };
+
   return (
     <div>
       {/* Top Filter and Action Bar */}
@@ -1968,15 +2074,38 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
             🖨️ Print / Save PDF
           </button>
           {viewFilter === "DIVISION" && (
-            <a
-              href={api.getExportTimetableUrl(department, selectedDivision)}
-              className="btn btn-secondary"
-              target="_blank"
-              rel="noreferrer"
-              style={{ fontWeight: 600, background: "#1e40af", color: "#fff" }}
-            >
-              📥 Export {selectedDivision} (Excel)
-            </a>
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCopyStudentLink}
+                title="Copy read-only timetable link for students"
+              >
+                🔗 Student Share Link
+              </button>
+              {canEditSchedule && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setSwapMode(!swapMode);
+                    setSwapSource(null);
+                  }}
+                  style={swapMode ? { background: "#7c3aed", color: "#fff", borderColor: "#7c3aed" } : {}}
+                >
+                  {swapMode ? "✓ Done Swapping" : "✏️ Swap Slots"}
+                </button>
+              )}
+              <a
+                href={api.getExportTimetableUrl(department, selectedDivision)}
+                className="btn btn-secondary"
+                target="_blank"
+                rel="noreferrer"
+                style={{ fontWeight: 600, background: "#1e40af", color: "#fff" }}
+              >
+                📥 Export {selectedDivision} (Excel)
+              </a>
+            </>
           )}
           <a
             href={api.getExportTimetableUrl(department)}
@@ -2291,7 +2420,20 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
                       );
 
                       if (!slotSessions || slotSessions.length === 0) {
-                        return <td key={slotIdx} style={{ color: "#cbd5e1" }}>-</td>;
+                        return (
+                          <td
+                            key={slotIdx}
+                            onClick={() => handleDivisionSlotClick(day, slot, slotSessions)}
+                            style={{
+                              color: "#cbd5e1",
+                              cursor: swapMode && swapSource ? "pointer" : "default",
+                              background: swapMode && swapSource ? "#faf5ff" : undefined,
+                            }}
+                            title={swapMode && swapSource ? `Move ${swapSource.subject} here` : undefined}
+                          >
+                            {swapMode && swapSource ? "Drop Here" : "-"}
+                          </td>
+                        );
                       }
 
                       if (slotSessions[0].is_lab) {
@@ -2321,8 +2463,18 @@ function TimetableView({ department, selectedYear = "ALL", selectedSem = "ALL", 
                       }
 
                       const s = slotSessions[0];
+                      const isSelectedSwap = swapSource && swapSource.day === day && swapSource.period === slot.period;
                       return (
-                        <td key={slotIdx}>
+                        <td
+                          key={slotIdx}
+                          onClick={() => handleDivisionSlotClick(day, slot, slotSessions)}
+                          style={{
+                            cursor: swapMode ? "pointer" : "default",
+                            outline: isSelectedSwap ? "3px solid #7c3aed" : swapMode ? "1px dashed #c4b5fd" : undefined,
+                            background: isSelectedSwap ? "#f3e8ff" : undefined,
+                          }}
+                          title={swapMode ? (swapSource ? `Swap with ${swapSource.subject}` : "Click to select for swap") : undefined}
+                        >
                           <div className="cell-lecture">
                             <div className="course-code">{s.subject}</div>
                             <div className="fac-code">{s.faculty_code}</div>
@@ -4383,17 +4535,26 @@ function SettingsView({ department, notify }) {
                   </td>
                   <td>
                     <button
-                      className="btn btn-danger"
-                      onClick={() => handleDeleteSlot(idx)}
-                      style={{ padding: "2px 8px", fontSize: "0.75rem" }}
+                      className="btn btn-secondary"
+                      onClick={() => handleRemoveSlot(idx)}
+                      style={{ padding: "4px 10px", fontSize: "0.8rem", color: "#dc2626", borderColor: "#fecaca", background: "#fff5f5" }}
                     >
-                      ✕
+                      ✕ Remove
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+
+        <div style={{ marginTop: "14px", display: "flex", gap: "10px" }}>
+          <button className="btn" onClick={handleSaveSlots} style={{ background: "#2563eb" }}>
+            💾 Save All Period Settings
+          </button>
+          <button className="btn btn-secondary" onClick={fetchSlots}>
+            ↺ Reload from Server
+          </button>
         </div>
       </div>
     </div>

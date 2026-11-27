@@ -23,6 +23,26 @@ function generateSecurePassword() {
   return `Clash#${pass}`;
 }
 
+const inputStyle = {
+  width: "100%",
+  boxSizing: "border-box",
+  background: "#f8fafc",
+  border: "1px solid #cbd5e1",
+  borderRadius: "8px",
+  padding: "9px 12px",
+  color: "#0f172a",
+  fontSize: "0.88rem",
+  outline: "none",
+};
+
+const labelStyle = {
+  display: "block",
+  fontSize: "0.78rem",
+  fontWeight: 600,
+  color: "#334155",
+  marginBottom: "6px",
+};
+
 export default function UserManagement({ departments, currentUser, onNotify }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -67,7 +87,7 @@ export default function UserManagement({ departments, currentUser, onNotify }) {
       if (res && res.users) {
         setUsers(res.users);
       }
-    } catch (err) {
+    } catch {
       if (onNotify) onNotify("Failed to load user directory", "error");
     } finally {
       setLoading(false);
@@ -111,7 +131,6 @@ export default function UserManagement({ departments, currentUser, onNotify }) {
           designation: payload.designation,
         });
 
-        // Reset inputs
         setEmail("");
         setFullName("");
         setDesignation("Assistant Professor");
@@ -120,7 +139,7 @@ export default function UserManagement({ departments, currentUser, onNotify }) {
       } else {
         if (onNotify) onNotify(res.error || "Failed to create user", "error");
       }
-    } catch (err) {
+    } catch {
       if (onNotify) onNotify("Network error while creating user", "error");
     } finally {
       setCreating(false);
@@ -233,7 +252,6 @@ Login URL: ${window.location.origin}`;
     }
   };
 
-  // Filtered users
   const filteredUsers = users.filter((u) => {
     const term = searchTerm.toLowerCase();
     const matchesSearch =
@@ -249,29 +267,37 @@ Login URL: ${window.location.origin}`;
   const requiresDepartment = ROLES.find((r) => r.value === selectedRole)?.scope === "dept";
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       {/* Page Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: "1.4rem", fontWeight: 700, color: "#f8fafc" }}>
-            🛡️ Super Admin User & Access Control Management
+          <h2 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 700, color: "#0f172a" }}>
+            🛡️ User & Access Control Management
           </h2>
-          <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "0.88rem" }}>
-            Create faculty, dean, and HOD accounts, assign RBAC access scope, set initial credentials, and dispatch them securely.
+          <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "0.88rem" }}>
+            Create faculty, dean, and HOD accounts, assign RBAC access scope, set initial credentials, and share them securely.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          <span style={{ fontSize: "0.85rem", color: "#a855f7", background: "rgba(168, 85, 247, 0.12)", padding: "4px 12px", borderRadius: "16px", border: "1px solid rgba(168, 85, 247, 0.25)" }}>
-            Total Users: <strong>{users.length}</strong>
-          </span>
-        </div>
+        <span
+          style={{
+            fontSize: "0.85rem",
+            color: "#6d28d9",
+            background: "#f3e8ff",
+            padding: "6px 14px",
+            borderRadius: "16px",
+            border: "1px solid #d8b4fe",
+            fontWeight: 600,
+          }}
+        >
+          Total Users: <strong>{users.length}</strong>
+        </span>
       </div>
 
-      {/* Recent Provision Banner (if user was created or password reset) */}
+      {/* Recent Provision Banner */}
       {recentProvision && (
         <div
           style={{
-            background: "linear-gradient(135deg, rgba(147, 51, 234, 0.18) 0%, rgba(79, 70, 229, 0.18) 100%)",
+            background: "#faf5ff",
             border: "1px solid #9333ea",
             borderRadius: "12px",
             padding: "16px 20px",
@@ -283,49 +309,47 @@ Login URL: ${window.location.origin}`;
           }}
         >
           <div>
-            <div style={{ fontWeight: 700, color: "#e9d5ff", fontSize: "0.95rem", display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ fontWeight: 700, color: "#581c87", fontSize: "0.95rem", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <span>✅ Credentials Ready to Share</span>
-              <span style={{ fontSize: "0.78rem", background: "#7e22ce", color: "#fff", padding: "2px 8px", borderRadius: "10px" }}>
+              <span style={{ fontSize: "0.75rem", background: "#7e22ce", color: "#fff", padding: "2px 8px", borderRadius: "10px" }}>
                 {recentProvision.role}
               </span>
             </div>
-            <div style={{ marginTop: "6px", fontSize: "0.85rem", color: "#cbd5e1" }}>
-              User: <strong>{recentProvision.fullName}</strong> ({recentProvision.email}) | Password:{" "}
-              <code style={{ background: "#0f172a", padding: "2px 6px", borderRadius: "4px", color: "#a78bfa" }}>
+            <div style={{ marginTop: "6px", fontSize: "0.85rem", color: "#334155" }}>
+              User: <strong>{recentProvision.fullName}</strong> ({recentProvision.email}) &bull; Password:{" "}
+              <code style={{ background: "#ede9fe", padding: "2px 8px", borderRadius: "4px", color: "#5b21b6", fontWeight: 700 }}>
                 {recentProvision.password}
               </code>{" "}
-              | Scope: <strong>{recentProvision.department}</strong>
+              &bull; Scope: <strong>{recentProvision.department}</strong>
             </div>
           </div>
           <div style={{ display: "flex", gap: "10px" }}>
             <button
+              type="button"
               onClick={() => copyCredentials(recentProvision)}
               style={{
-                background: copied ? "#10b981" : "#9333ea",
+                background: copied ? "#10b981" : "#7c3aed",
                 color: "#fff",
                 border: "none",
                 borderRadius: "8px",
                 padding: "8px 16px",
                 fontWeight: 600,
-                fontSize: "0.85rem",
+                fontSize: "0.84rem",
                 cursor: "pointer",
-                transition: "all 0.2s",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
               }}
             >
               {copied ? "✓ Copied!" : "📋 Copy Login Credentials"}
             </button>
             <button
+              type="button"
               onClick={() => setRecentProvision(null)}
               style={{
-                background: "transparent",
-                color: "#94a3b8",
-                border: "1px solid rgba(148, 163, 184, 0.3)",
+                background: "#fff",
+                color: "#475569",
+                border: "1px solid #cbd5e1",
                 borderRadius: "8px",
                 padding: "8px 12px",
-                fontSize: "0.85rem",
+                fontSize: "0.84rem",
                 cursor: "pointer",
               }}
             >
@@ -336,120 +360,64 @@ Login URL: ${window.location.origin}`;
       )}
 
       {/* Section 1: Add New User Form */}
-      <div
-        style={{
-          background: "#1e1b4b1a",
-          border: "1px solid rgba(168, 85, 247, 0.25)",
-          borderRadius: "14px",
-          padding: "24px",
-          boxShadow: "0 4px 20px rgba(0, 0, 0, 0.2)",
-        }}
-      >
-        <h3 style={{ margin: "0 0 8px 0", fontSize: "1.1rem", fontWeight: 700, color: "#e2e8f0" }}>
+      <div className="card">
+        <h3 style={{ margin: "0 0 6px 0", fontSize: "1.08rem", fontWeight: 700, color: "#0f172a" }}>
           ➕ Add New User & Provision Access
         </h3>
-        <p style={{ margin: "0 0 20px 0", fontSize: "0.84rem", color: "#94a3b8" }}>
-          Enter the person's email (faculty, dean, HOD, coordinator), assign their role and department, and specify their login password.
+        <p style={{ margin: "0 0 18px 0", fontSize: "0.84rem", color: "#64748b" }}>
+          Enter the person's official email (faculty, dean, HOD, or coordinator), assign their role and department, and set their initial password.
         </p>
 
         <form onSubmit={handleCreateUser}>
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
               gap: "16px",
               marginBottom: "18px",
             }}
           >
-            {/* Email */}
             <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                Email Address *
-              </label>
+              <label style={labelStyle}>Email Address *</label>
               <input
                 type="email"
                 placeholder="e.g. dean.sharma@college.edu"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  background: "#0f172a",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  padding: "10px 12px",
-                  color: "#f8fafc",
-                  fontSize: "0.88rem",
-                }}
+                style={inputStyle}
               />
             </div>
 
-            {/* Full Name */}
             <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                Full Name *
-              </label>
+              <label style={labelStyle}>Full Name *</label>
               <input
                 type="text"
                 placeholder="e.g. Dr. Rajesh Sharma"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  background: "#0f172a",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  padding: "10px 12px",
-                  color: "#f8fafc",
-                  fontSize: "0.88rem",
-                }}
+                style={inputStyle}
               />
             </div>
 
-            {/* Designation */}
             <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                Designation
-              </label>
+              <label style={labelStyle}>Designation</label>
               <input
                 type="text"
                 placeholder="e.g. Dean of Academics, Professor & HOD"
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  background: "#0f172a",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  padding: "10px 12px",
-                  color: "#f8fafc",
-                  fontSize: "0.88rem",
-                }}
+                style={inputStyle}
               />
             </div>
 
-            {/* Role Assignment */}
             <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                Assigned Role *
-              </label>
+              <label style={labelStyle}>Assigned Role *</label>
               <select
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value)}
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  background: "#0f172a",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  padding: "10px 12px",
-                  color: "#f8fafc",
-                  fontSize: "0.88rem",
-                }}
+                style={inputStyle}
               >
                 {ROLES.map((r) => (
                   <option key={r.value} value={r.value}>
@@ -459,24 +427,18 @@ Login URL: ${window.location.origin}`;
               </select>
             </div>
 
-            {/* Department Scope */}
             <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                Department Scope {requiresDepartment ? "*" : "(Not Required for Global/College Role)"}
+              <label style={labelStyle}>
+                Department Scope {requiresDepartment ? "*" : "(College-Wide / Global)"}
               </label>
               <select
                 value={selectedDept}
                 onChange={(e) => setSelectedDept(e.target.value)}
                 disabled={!requiresDepartment}
                 style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  background: requiresDepartment ? "#0f172a" : "#1e293b",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  padding: "10px 12px",
-                  color: requiresDepartment ? "#f8fafc" : "#64748b",
-                  fontSize: "0.88rem",
+                  ...inputStyle,
+                  background: requiresDepartment ? "#f8fafc" : "#f1f5f9",
+                  color: requiresDepartment ? "#0f172a" : "#94a3b8",
                 }}
               >
                 {!requiresDepartment && <option value="">College-Wide / All Departments</option>}
@@ -488,21 +450,18 @@ Login URL: ${window.location.origin}`;
               </select>
             </div>
 
-            {/* Initial Password */}
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1" }}>
-                  Set Initial Password *
-                </label>
+                <label style={{ ...labelStyle, marginBottom: 0 }}>Set Initial Password *</label>
                 <button
                   type="button"
                   onClick={() => setPassword(generateSecurePassword())}
                   style={{
                     background: "none",
                     border: "none",
-                    color: "#a855f7",
-                    fontSize: "0.75rem",
-                    fontWeight: 600,
+                    color: "#7c3aed",
+                    fontSize: "0.76rem",
+                    fontWeight: 700,
                     cursor: "pointer",
                     padding: 0,
                   }}
@@ -518,14 +477,8 @@ Login URL: ${window.location.origin}`;
                   required
                   placeholder="Set initial password"
                   style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#0f172a",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "10px 40px 10px 12px",
-                    color: "#f8fafc",
-                    fontSize: "0.88rem",
+                    ...inputStyle,
+                    paddingRight: "40px",
                     fontFamily: showPassword ? "inherit" : "monospace",
                   }}
                 />
@@ -539,8 +492,7 @@ Login URL: ${window.location.origin}`;
                     transform: "translateY(-50%)",
                     background: "none",
                     border: "none",
-                    color: "#94a3b8",
-                    fontSize: "0.85rem",
+                    fontSize: "0.9rem",
                     cursor: "pointer",
                   }}
                   title={showPassword ? "Hide password" : "Show password"}
@@ -556,15 +508,15 @@ Login URL: ${window.location.origin}`;
               type="submit"
               disabled={creating}
               style={{
-                background: "linear-gradient(135deg, #7e22ce 0%, #6366f1 100%)",
+                background: "linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "8px",
-                padding: "10px 24px",
+                padding: "10px 22px",
                 fontWeight: 600,
-                fontSize: "0.9rem",
+                fontSize: "0.88rem",
                 cursor: creating ? "not-allowed" : "pointer",
-                boxShadow: "0 4px 12px rgba(126, 34, 206, 0.35)",
+                boxShadow: "0 2px 8px rgba(124, 58, 237, 0.25)",
               }}
             >
               {creating ? "Creating Account..." : "✨ Create Account & Assign Scope"}
@@ -574,27 +526,20 @@ Login URL: ${window.location.origin}`;
       </div>
 
       {/* Section 2: User Directory */}
-      <div
-        style={{
-          background: "#0f172a",
-          border: "1px solid #1e293b",
-          borderRadius: "14px",
-          overflow: "hidden",
-        }}
-      >
-        {/* Filter Bar */}
+      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
         <div
           style={{
             padding: "16px 20px",
-            borderBottom: "1px solid #1e293b",
+            borderBottom: "1px solid #e2e8f0",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             flexWrap: "wrap",
             gap: "12px",
+            background: "#f8fafc",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1, minWidth: "240px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1, minWidth: "220px", background: "#fff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "6px 12px" }}>
             <span style={{ color: "#64748b" }}>🔍</span>
             <input
               type="text"
@@ -605,24 +550,24 @@ Login URL: ${window.location.origin}`;
                 width: "100%",
                 background: "transparent",
                 border: "none",
-                color: "#f8fafc",
-                fontSize: "0.88rem",
+                color: "#0f172a",
+                fontSize: "0.86rem",
                 outline: "none",
               }}
             />
           </div>
 
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Filter Role:</span>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 600 }}>Role:</span>
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
               style={{
-                background: "#1e293b",
-                border: "1px solid #334155",
+                background: "#fff",
+                border: "1px solid #cbd5e1",
                 borderRadius: "6px",
-                padding: "6px 12px",
-                color: "#e2e8f0",
+                padding: "6px 10px",
+                color: "#0f172a",
                 fontSize: "0.82rem",
               }}
             >
@@ -635,14 +580,16 @@ Login URL: ${window.location.origin}`;
             </select>
 
             <button
+              type="button"
               onClick={loadUsers}
               style={{
-                background: "#1e293b",
-                border: "1px solid #334155",
+                background: "#fff",
+                border: "1px solid #cbd5e1",
                 borderRadius: "6px",
                 padding: "6px 12px",
-                color: "#94a3b8",
+                color: "#334155",
                 fontSize: "0.82rem",
+                fontWeight: 600,
                 cursor: "pointer",
               }}
             >
@@ -651,10 +598,8 @@ Login URL: ${window.location.origin}`;
           </div>
         </div>
 
-        {/* Directory Table */}
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#94a3b8" }}>
-            <div className="spinner-circle" style={{ margin: "0 auto 12px" }} />
+          <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>
             Loading user access directory...
           </div>
         ) : filteredUsers.length === 0 ? (
@@ -663,9 +608,9 @@ Login URL: ${window.location.origin}`;
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.88rem" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.86rem" }}>
               <thead>
-                <tr style={{ background: "#1e293b", color: "#94a3b8", fontSize: "0.78rem", textTransform: "uppercase" }}>
+                <tr style={{ background: "#f1f5f9", color: "#475569", fontSize: "0.76rem", textTransform: "uppercase", borderBottom: "1px solid #e2e8f0" }}>
                   <th style={{ padding: "12px 16px" }}>User</th>
                   <th style={{ padding: "12px 16px" }}>Designation</th>
                   <th style={{ padding: "12px 16px" }}>Role</th>
@@ -683,18 +628,18 @@ Login URL: ${window.location.origin}`;
                     <tr
                       key={u.id || idx}
                       style={{
-                        borderBottom: "1px solid #1e293b",
-                        background: idx % 2 === 0 ? "transparent" : "rgba(30, 41, 59, 0.4)",
+                        borderBottom: "1px solid #e2e8f0",
+                        background: idx % 2 === 0 ? "#ffffff" : "#f8fafc",
                       }}
                     >
                       <td style={{ padding: "12px 16px" }}>
-                        <div style={{ fontWeight: 600, color: "#f8fafc" }}>
-                          {u.full_name} {isSelf && <span style={{ fontSize: "0.7rem", color: "#a855f7" }}>(You)</span>}
+                        <div style={{ fontWeight: 600, color: "#0f172a" }}>
+                          {u.full_name} {isSelf && <span style={{ fontSize: "0.72rem", color: "#7c3aed" }}>(You)</span>}
                         </div>
-                        <div style={{ fontSize: "0.78rem", color: "#64748b" }}>{u.email}</div>
+                        <div style={{ fontSize: "0.78rem", color: "#64748b", fontFamily: "monospace" }}>{u.email}</div>
                       </td>
 
-                      <td style={{ padding: "12px 16px", color: "#cbd5e1" }}>
+                      <td style={{ padding: "12px 16px", color: "#334155" }}>
                         {u.designation || "—"}
                       </td>
 
@@ -704,13 +649,13 @@ Login URL: ${window.location.origin}`;
                         </span>
                       </td>
 
-                      <td style={{ padding: "12px 16px", color: "#cbd5e1" }}>
+                      <td style={{ padding: "12px 16px" }}>
                         {u.primary_department ? (
-                          <span style={{ background: "rgba(59, 130, 246, 0.15)", color: "#60a5fa", padding: "2px 8px", borderRadius: "4px", fontSize: "0.78rem" }}>
+                          <span style={{ background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe", padding: "2px 8px", borderRadius: "6px", fontSize: "0.76rem", fontWeight: 600 }}>
                             Dept: {u.primary_department}
                           </span>
                         ) : (
-                          <span style={{ color: "#94a3b8", fontSize: "0.78rem" }}>College-Wide</span>
+                          <span style={{ color: "#64748b", fontSize: "0.78rem", fontWeight: 500 }}>College-Wide</span>
                         )}
                       </td>
 
@@ -721,8 +666,8 @@ Login URL: ${window.location.origin}`;
                             fontWeight: 700,
                             padding: "2px 8px",
                             borderRadius: "10px",
-                            background: u.account_status === "ACTIVE" ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)",
-                            color: u.account_status === "ACTIVE" ? "#34d399" : "#f87171",
+                            background: u.account_status === "ACTIVE" ? "#dcfce7" : "#fee2e2",
+                            color: u.account_status === "ACTIVE" ? "#15803d" : "#b91c1c",
                           }}
                         >
                           {u.account_status || "ACTIVE"}
@@ -732,15 +677,17 @@ Login URL: ${window.location.origin}`;
                       <td style={{ padding: "12px 16px", textAlign: "right" }}>
                         <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
                           <button
+                            type="button"
                             onClick={() => handleOpenResetModal(u)}
                             title="Reset password and copy new credentials"
                             style={{
-                              background: "#334155",
-                              color: "#f8fafc",
-                              border: "none",
+                              background: "#f1f5f9",
+                              color: "#334155",
+                              border: "1px solid #cbd5e1",
                               borderRadius: "6px",
                               padding: "4px 10px",
                               fontSize: "0.78rem",
+                              fontWeight: 600,
                               cursor: "pointer",
                             }}
                           >
@@ -748,15 +695,17 @@ Login URL: ${window.location.origin}`;
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => handleOpenEditModal(u)}
                             title="Edit Role & Scope"
                             style={{
-                              background: "#1e293b",
-                              color: "#93c5fd",
-                              border: "1px solid #3b82f6",
+                              background: "#eff6ff",
+                              color: "#1d4ed8",
+                              border: "1px solid #bfdbfe",
                               borderRadius: "6px",
                               padding: "4px 10px",
                               fontSize: "0.78rem",
+                              fontWeight: 600,
                               cursor: "pointer",
                             }}
                           >
@@ -765,12 +714,13 @@ Login URL: ${window.location.origin}`;
 
                           {!isSelf && (
                             <button
+                              type="button"
                               onClick={() => handleDeleteUser(u)}
                               title="Delete Account"
                               style={{
-                                background: "#450a0a",
-                                color: "#fca5a5",
-                                border: "1px solid #7f1d1d",
+                                background: "#fef2f2",
+                                color: "#dc2626",
+                                border: "1px solid #fecaca",
                                 borderRadius: "6px",
                                 padding: "4px 10px",
                                 fontSize: "0.78rem",
@@ -797,43 +747,45 @@ Login URL: ${window.location.origin}`;
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.75)",
+            background: "rgba(15, 23, 42, 0.55)",
             backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            padding: "16px",
             zIndex: 9999,
           }}
         >
           <div
             style={{
-              background: "#0f172a",
+              background: "#ffffff",
               border: "1px solid #9333ea",
               borderRadius: "14px",
               padding: "24px",
               width: "100%",
               maxWidth: "460px",
-              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.5)",
+              boxShadow: "0 20px 40px rgba(15, 23, 42, 0.2)",
             }}
           >
-            <h3 style={{ margin: "0 0 8px 0", color: "#f8fafc", fontSize: "1.1rem" }}>
+            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a", fontSize: "1.1rem" }}>
               🔑 Reset Password for {resetModalUser.full_name}
             </h3>
-            <p style={{ margin: "0 0 16px 0", fontSize: "0.85rem", color: "#94a3b8" }}>
-              Enter or generate a new password for <strong>{resetModalUser.email}</strong>. Once set, you can copy the updated credentials to share with them.
+            <p style={{ margin: "0 0 16px 0", fontSize: "0.85rem", color: "#64748b" }}>
+              Enter or generate a new password for <strong>{resetModalUser.email}</strong>. Once saved, you can copy the updated credentials to share with them.
             </p>
 
             <div style={{ marginBottom: "20px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1" }}>New Password</label>
+                <label style={{ ...labelStyle, marginBottom: 0 }}>New Password</label>
                 <button
                   type="button"
                   onClick={() => setResetPasswordVal(generateSecurePassword())}
                   style={{
                     background: "none",
                     border: "none",
-                    color: "#a855f7",
-                    fontSize: "0.75rem",
+                    color: "#7c3aed",
+                    fontSize: "0.76rem",
+                    fontWeight: 700,
                     cursor: "pointer",
                   }}
                 >
@@ -844,17 +796,7 @@ Login URL: ${window.location.origin}`;
                 type="text"
                 value={resetPasswordVal}
                 onChange={(e) => setResetPasswordVal(e.target.value)}
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  background: "#1e293b",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  padding: "10px 12px",
-                  color: "#f8fafc",
-                  fontSize: "0.9rem",
-                  fontFamily: "monospace",
-                }}
+                style={{ ...inputStyle, fontFamily: "monospace" }}
               />
             </div>
 
@@ -863,11 +805,12 @@ Login URL: ${window.location.origin}`;
                 type="button"
                 onClick={() => setResetModalUser(null)}
                 style={{
-                  background: "#1e293b",
-                  color: "#94a3b8",
-                  border: "none",
+                  background: "#f1f5f9",
+                  color: "#475569",
+                  border: "1px solid #cbd5e1",
                   borderRadius: "8px",
                   padding: "8px 16px",
+                  fontWeight: 600,
                   cursor: "pointer",
                 }}
               >
@@ -878,7 +821,7 @@ Login URL: ${window.location.origin}`;
                 disabled={resetting || !resetPasswordVal.trim()}
                 onClick={handleConfirmResetPassword}
                 style={{
-                  background: "linear-gradient(135deg, #7e22ce 0%, #6366f1 100%)",
+                  background: "linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)",
                   color: "#ffffff",
                   border: "none",
                   borderRadius: "8px",
@@ -900,93 +843,61 @@ Login URL: ${window.location.origin}`;
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.75)",
+            background: "rgba(15, 23, 42, 0.55)",
             backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            padding: "16px",
             zIndex: 9999,
           }}
         >
           <div
             style={{
-              background: "#0f172a",
+              background: "#ffffff",
               border: "1px solid #3b82f6",
               borderRadius: "14px",
               padding: "24px",
               width: "100%",
               maxWidth: "520px",
-              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.5)",
+              boxShadow: "0 20px 40px rgba(15, 23, 42, 0.2)",
             }}
           >
-            <h3 style={{ margin: "0 0 8px 0", color: "#f8fafc", fontSize: "1.1rem" }}>
+            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a", fontSize: "1.1rem" }}>
               ✏️ Edit Access & Role: {editModalUser.email}
             </h3>
-            <p style={{ margin: "0 0 16px 0", fontSize: "0.85rem", color: "#94a3b8" }}>
-              Update designations, role permissions, department scope, and account active status.
+            <p style={{ margin: "0 0 16px 0", fontSize: "0.85rem", color: "#64748b" }}>
+              Update designation, role permissions, department scope, and account status.
             </p>
 
             <div style={{ display: "grid", gap: "14px", marginBottom: "20px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                  Full Name
-                </label>
+                <label style={labelStyle}>Full Name</label>
                 <input
                   type="text"
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#1e293b",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "8px 12px",
-                    color: "#f8fafc",
-                    fontSize: "0.88rem",
-                  }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                  Designation
-                </label>
+                <label style={labelStyle}>Designation</label>
                 <input
                   type="text"
                   value={editDesignation}
                   onChange={(e) => setEditDesignation(e.target.value)}
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#1e293b",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "8px 12px",
-                    color: "#f8fafc",
-                    fontSize: "0.88rem",
-                  }}
+                  style={inputStyle}
                 />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                    Role
-                  </label>
+                  <label style={labelStyle}>Role</label>
                   <select
                     value={editRole}
                     onChange={(e) => setEditRole(e.target.value)}
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      background: "#1e293b",
-                      border: "1px solid #334155",
-                      borderRadius: "8px",
-                      padding: "8px 12px",
-                      color: "#f8fafc",
-                      fontSize: "0.88rem",
-                    }}
+                    style={inputStyle}
                   >
                     {ROLES.map((r) => (
                       <option key={r.value} value={r.value}>
@@ -997,23 +908,12 @@ Login URL: ${window.location.origin}`;
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                    Department Scope
-                  </label>
+                  <label style={labelStyle}>Department Scope</label>
                   <select
                     value={editDept}
                     onChange={(e) => setEditDept(e.target.value)}
                     disabled={ROLES.find((r) => r.value === editRole)?.scope !== "dept"}
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      background: "#1e293b",
-                      border: "1px solid #334155",
-                      borderRadius: "8px",
-                      padding: "8px 12px",
-                      color: "#f8fafc",
-                      fontSize: "0.88rem",
-                    }}
+                    style={inputStyle}
                   >
                     {departments.map((d) => (
                       <option key={d.code} value={d.code}>
@@ -1025,22 +925,11 @@ Login URL: ${window.location.origin}`;
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#cbd5e1", marginBottom: "6px" }}>
-                  Account Status
-                </label>
+                <label style={labelStyle}>Account Status</label>
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#1e293b",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "8px 12px",
-                    color: "#f8fafc",
-                    fontSize: "0.88rem",
-                  }}
+                  style={inputStyle}
                 >
                   <option value="ACTIVE">ACTIVE (Can log in)</option>
                   <option value="SUSPENDED">SUSPENDED (Access blocked)</option>
@@ -1053,11 +942,12 @@ Login URL: ${window.location.origin}`;
                 type="button"
                 onClick={() => setEditModalUser(null)}
                 style={{
-                  background: "#1e293b",
-                  color: "#94a3b8",
-                  border: "none",
+                  background: "#f1f5f9",
+                  color: "#475569",
+                  border: "1px solid #cbd5e1",
                   borderRadius: "8px",
                   padding: "8px 16px",
+                  fontWeight: 600,
                   cursor: "pointer",
                 }}
               >

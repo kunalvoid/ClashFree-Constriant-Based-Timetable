@@ -8,6 +8,9 @@ import os
 import sys
 import io
 import re
+import time
+import threading
+from collections import defaultdict
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 from pathlib import Path
@@ -86,12 +89,36 @@ def check_action_permission(action="read", dept=None):
         return False, err_msg, 403
     return True, None, 200
 
+
+_RATE_LIMIT_BUCKETS = defaultdict(list)
+_RATE_LIMIT_LOCK = threading.Lock()
+
+
+def check_rate_limit(action_name: str, max_requests: int = 20, window_seconds: int = 300) -> bool:
+    """Simple sliding-window rate limiter for auth endpoints (bypassed in pytest)."""
+    if app.config.get("TESTING") or "pytest" in sys.modules:
+        return True
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
+    key = f"{action_name}:{ip}"
+    now = time.time()
+    cutoff = now - window_seconds
+    with _RATE_LIMIT_LOCK:
+        hits = [t for t in _RATE_LIMIT_BUCKETS[key] if t > cutoff]
+        if len(hits) >= max_requests:
+            _RATE_LIMIT_BUCKETS[key] = hits
+            return False
+        hits.append(now)
+        _RATE_LIMIT_BUCKETS[key] = hits
+    return True
+
 # ---------------------------------------------------------------------------
 # AUTHENTICATION & ROLE-BASED ACCESS CONTROL ENDPOINTS
 # ---------------------------------------------------------------------------
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
     try:
+        if not check_rate_limit("login", max_requests=25, window_seconds=300):
+            return jsonify({"success": False, "error": "Too many login attempts. Please wait a few minutes and try again."}), 429
         data = request.json or {}
         email = (data.get("email") or "").strip()
         password = data.get("password") or ""
@@ -161,6 +188,8 @@ def auth_me():
 
 @app.route("/api/auth/forgot-password", methods=["POST"])
 def auth_forgot_password():
+    if not check_rate_limit("forgot_password", max_requests=10, window_seconds=300):
+        return jsonify({"success": False, "error": "Too many password reset requests. Please wait a few minutes."}), 429
     data = request.json or {}
     email = (data.get("email") or "").strip().lower()
     if not email:
@@ -555,6 +584,9 @@ def get_status():
 def get_dashboard():
     try:
         dept = request.args.get("department", "CSE")
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         departments = db.get_all_departments()
         divisions = db.get_all_divisions(dept)
         batches = db.get_all_batches()
@@ -628,15 +660,23 @@ def get_dashboard():
 @app.route("/api/departments", methods=["GET", "POST"])
 def manage_departments():
     if request.method == "GET":
+        if not get_current_user():
+            return jsonify({"success": False, "error": "Authentication required"}), 401
         return jsonify(db.get_all_departments())
     elif request.method == "POST":
         payload = request.json or {}
+        allowed, err_msg, code = check_action_permission(action="write", dept=payload.get("code"))
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         res = db.upsert_department(payload)
         return jsonify({"success": True, "data": res})
 
 
 @app.route("/api/departments/<int:did>", methods=["DELETE"])
 def delete_department_item(did):
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     db.delete_department(did)
     return jsonify({"success": True})
 
@@ -648,9 +688,16 @@ def delete_department_item(did):
 def manage_academic_structure():
     dept = request.args.get("department", "CSE")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_academic_structure(dept))
     elif request.method == "POST":
-        res = db.upsert_academic_structure(request.json or {})
+        payload = request.json or {}
+        allowed, err_msg, code = check_action_permission(action="write", dept=payload.get("department") or dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
+        res = db.upsert_academic_structure(payload)
         return jsonify({"success": True, "data": res})
 
 
@@ -698,14 +745,24 @@ def get_semesters():
 def manage_divisions():
     dept = request.args.get("department")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_all_divisions(dept))
     elif request.method == "POST":
-        res = db.upsert_division(request.json or {})
+        payload = request.json or {}
+        allowed, err_msg, code = check_action_permission(action="write", dept=payload.get("department") or dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
+        res = db.upsert_division(payload)
         return jsonify({"success": True, "data": res})
 
 
 @app.route("/api/divisions/<int:did>", methods=["DELETE"])
 def delete_division_item(did):
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     db.delete_division(did)
     return jsonify({"success": True})
 
@@ -715,10 +772,16 @@ def manage_batches():
     div_name = request.args.get("division")
     dept = request.args.get("department")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_all_batches(div_name, department_code=dept))
     elif request.method == "POST":
         payload = request.json or {}
         dept = payload.get("department_code") or dept
+        allowed, err_msg, code = check_action_permission(action="write", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         if dept:
             payload["department_code"] = dept
         res = db.upsert_batch(payload)
@@ -727,6 +790,9 @@ def manage_batches():
 
 @app.route("/api/batches/<int:bid>", methods=["DELETE"])
 def delete_batch_item(bid):
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     db.delete_batch(bid)
     return jsonify({"success": True})
 
@@ -738,9 +804,15 @@ def delete_batch_item(bid):
 def manage_faculty():
     dept = request.args.get("department")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_all_faculty(dept))
     elif request.method == "POST":
         payload = request.json or {}
+        allowed, err_msg, code = check_action_permission(action="write", dept=payload.get("department") or dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         if not payload.get("code"):
             # Auto generate initials short code (e.g. Vishal H. Pundikar -> VHP)
             name = payload.get("name", "").strip()
@@ -760,6 +832,9 @@ def manage_faculty():
 
 @app.route("/api/faculty/<int:fid>", methods=["DELETE"])
 def delete_faculty_item(fid):
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     db.delete_faculty(fid)
     return jsonify({"success": True})
 
@@ -771,14 +846,24 @@ def delete_faculty_item(fid):
 def manage_rooms():
     dept = request.args.get("department")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_all_rooms(dept))
     elif request.method == "POST":
-        res = db.upsert_room(request.json or {})
+        payload = request.json or {}
+        allowed, err_msg, code = check_action_permission(action="write", dept=payload.get("department") or dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
+        res = db.upsert_room(payload)
         return jsonify({"success": True, "data": res})
 
 
 @app.route("/api/rooms/<int:rid>", methods=["DELETE"])
 def delete_room_item(rid):
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     db.delete_room(rid)
     return jsonify({"success": True})
 
@@ -786,6 +871,9 @@ def delete_room_item(rid):
 @app.route("/api/rooms/<int:rid>/toggle-active", methods=["POST"])
 def toggle_room_active(rid):
     """Toggle is_active status of a room/lab."""
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     rooms = db.get_all_rooms()
     target = next((r for r in rooms if r.get("id") == rid), None)
     if not target:
@@ -799,6 +887,9 @@ def toggle_room_active(rid):
 @app.route("/api/rooms/bulk-active", methods=["POST"])
 def set_rooms_bulk_active():
     """Set is_active for multiple rooms at once. Payload: {ids: [1,2,3], is_active: true}"""
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     payload = request.json or {}
     ids = payload.get("ids", [])
     is_active = payload.get("is_active", True)
@@ -816,9 +907,16 @@ def set_rooms_bulk_active():
 def manage_resource_config():
     dept = request.args.get("department", "CSE")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_resource_config(dept))
     elif request.method == "POST":
-        res = db.upsert_resource_config(request.json or {})
+        payload = request.json or {}
+        allowed, err_msg, code = check_action_permission(action="write", dept=payload.get("department") or dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
+        res = db.upsert_resource_config(payload)
         return jsonify({"success": True, "data": res})
 
 
@@ -829,14 +927,24 @@ def manage_resource_config():
 def manage_subjects():
     dept = request.args.get("department")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_all_subjects(dept))
     elif request.method == "POST":
-        res = db.upsert_subject(request.json or {})
+        payload = request.json or {}
+        allowed, err_msg, code = check_action_permission(action="write", dept=payload.get("department") or dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
+        res = db.upsert_subject(payload)
         return jsonify({"success": True, "data": res})
 
 
 @app.route("/api/subjects/<int:sid>", methods=["DELETE"])
 def delete_subject_item(sid):
+    allowed, err_msg, code = check_action_permission(action="write")
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     db.delete_subject(sid)
     return jsonify({"success": True})
 
@@ -848,8 +956,14 @@ def delete_subject_item(sid):
 def manage_time_slots():
     dept = request.args.get("department")
     if request.method == "GET":
+        allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         return jsonify(db.get_time_slots(dept))
     elif request.method == "POST":
+        allowed, err_msg, code = check_action_permission(action="write", dept=dept)
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         db.save_time_slots(request.json or [], department=dept)
         return jsonify({"success": True})
 
@@ -857,8 +971,13 @@ def manage_time_slots():
 @app.route("/api/time-settings", methods=["GET", "POST"])
 def manage_time_settings():
     if request.method == "GET":
+        if not get_current_user():
+            return jsonify({"success": False, "error": "Authentication required"}), 401
         return jsonify(db.get_time_settings())
     elif request.method == "POST":
+        allowed, err_msg, code = check_action_permission(action="write")
+        if not allowed:
+            return jsonify({"success": False, "error": err_msg}), code
         res = db.save_time_settings(request.json or {})
         return jsonify({"success": True, "settings": res})
 
@@ -1047,6 +1166,9 @@ def manage_resource_sharing():
 @app.route("/api/timetable", methods=["GET"])
 def get_timetable_data():
     dept = request.args.get("department", "CSE")
+    allowed, err_msg, code = check_action_permission(action="read", dept=dept)
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
     version_id = request.args.get("version_id")
     year_filter = request.args.get("year")
     sem_filter = request.args.get("semester")
@@ -1071,6 +1193,164 @@ def get_timetable_data():
         data = [r for r in data if r.get("room") == room_filter]
 
     return jsonify(data)
+
+
+@app.route("/api/public/timetable", methods=["GET"])
+def get_public_student_timetable():
+    """Public read-only division timetable endpoint for students & shared campus links."""
+    dept = (request.args.get("department") or "CSE").strip()
+    division = (request.args.get("division") or "").strip()
+    year_filter = (request.args.get("year") or "").strip()
+    sem_filter = (request.args.get("semester") or "").strip()
+
+    versions = db.get_timetable_versions()
+    dept_versions = [v for v in versions if (v.get("department") or "CSE") == dept]
+    active_ver = next((v for v in dept_versions if v.get("is_active")), dept_versions[0] if dept_versions else None)
+
+    rows = db.get_timetable(version_id=active_ver["id"] if active_ver else None, department=dept)
+    if division:
+        rows = [r for r in rows if r.get("section") == division or r.get("division") == division]
+    if year_filter:
+        target_year = normalize_year_code(year_filter)
+        rows = [r for r in rows if normalize_year_code(r.get("year")) == target_year]
+    if sem_filter:
+        target_sem = normalize_sem_code(sem_filter)
+        rows = [r for r in rows if normalize_sem_code(r.get("semester")) == target_sem]
+
+    # Expose only public schedule metadata (never faculty emails or internal user IDs)
+    faculty_list = db.get_all_faculty(dept)
+    faculty_map = {f.get("code"): f.get("name") for f in faculty_list if f.get("code")}
+    time_slots = db.get_time_slots(dept)
+    time_settings = db.get_time_settings()
+
+    return jsonify({
+        "success": True,
+        "department": dept,
+        "division": division,
+        "active_version": active_ver.get("name") if active_ver else "Active Timetable",
+        "sessions": rows,
+        "faculty_map": faculty_map,
+        "time_slots": time_slots,
+        "time_settings": time_settings,
+    })
+
+
+@app.route("/api/timetable/swap-slot", methods=["POST"])
+def swap_timetable_slot():
+    """
+    Move or swap a lecture slot for a division with live Faculty & Room clash detection.
+    Payload: {
+      department, version_id (optional),
+      day_a, period_a, section_a, year_a (optional),
+      target_day, target_period,
+      force (optional bool)
+    }
+    """
+    payload = request.json or {}
+    dept = payload.get("department", "CSE")
+    allowed, err_msg, code = check_action_permission(action="write", dept=dept)
+    if not allowed:
+        return jsonify({"success": False, "error": err_msg}), code
+
+    day_a = payload.get("day_a")
+    period_a = payload.get("period_a")
+    section_a = payload.get("section_a")
+    year_a = payload.get("year_a")
+    target_day = payload.get("target_day")
+    target_period = payload.get("target_period")
+    force = bool(payload.get("force", False))
+
+    if not all([day_a, period_a, section_a, target_day, target_period]):
+        return jsonify({"success": False, "error": "Missing source or target slot details."}), 400
+    if day_a == target_day and period_a == target_period:
+        return jsonify({"success": False, "error": "Source and target slots are identical."}), 400
+
+    versions = db.get_timetable_versions()
+    dept_versions = [v for v in versions if (v.get("department") or "CSE") == dept]
+    active_ver = next((v for v in dept_versions if v.get("is_active")), dept_versions[0] if dept_versions else None)
+    ver_id = payload.get("version_id") or (active_ver["id"] if active_ver else 1)
+
+    all_rows = db.get_timetable(version_id=ver_id, department=dept)
+    if not all_rows:
+        return jsonify({"success": False, "error": "No active timetable found for this department."}), 404
+
+    def _same_div(row):
+        sec_match = (row.get("section") == section_a or row.get("division") == section_a)
+        if not sec_match:
+            return False
+        if year_a and row.get("year"):
+            return normalize_year_code(row.get("year")) == normalize_year_code(year_a)
+        return True
+
+    source_rows = [r for r in all_rows if r.get("day") == day_a and r.get("period") == period_a and _same_div(r)]
+    target_rows = [r for r in all_rows if r.get("day") == target_day and r.get("period") == target_period and _same_div(r)]
+
+    if not source_rows:
+        return jsonify({"success": False, "error": "No scheduled session found in the selected source slot."}), 404
+    if any(r.get("is_lab") for r in source_rows) or any(r.get("is_lab") for r in target_rows):
+        return jsonify({"success": False, "error": "2-hour lab blocks cannot be swapped individually. Re-generate or swap theory lectures."}), 400
+
+    # Live clash detection against OTHER divisions in the same department
+    conflicts = []
+    other_rows = [r for r in all_rows if not _same_div(r)]
+    for s_row in source_rows:
+        fac = s_row.get("faculty_code")
+        rm = s_row.get("room")
+        for o in other_rows:
+            if o.get("day") == target_day and o.get("period") == target_period:
+                if fac and o.get("faculty_code") == fac:
+                    conflicts.append(f"Faculty {fac} is already teaching {o.get('subject')} ({o.get('section')}) at {target_day} {target_period}.")
+                if rm and o.get("room") == rm:
+                    conflicts.append(f"Room {rm} is already occupied by {o.get('section')} ({o.get('subject')}) at {target_day} {target_period}.")
+
+    for t_row in target_rows:
+        fac = t_row.get("faculty_code")
+        rm = t_row.get("room")
+        for o in other_rows:
+            if o.get("day") == day_a and o.get("period") == period_a:
+                if fac and o.get("faculty_code") == fac:
+                    conflicts.append(f"Faculty {fac} is already teaching {o.get('subject')} ({o.get('section')}) at {day_a} {period_a}.")
+                if rm and o.get("room") == rm:
+                    conflicts.append(f"Room {rm} is already occupied by {o.get('section')} ({o.get('subject')}) at {day_a} {period_a}.")
+
+    if conflicts and not force:
+        return jsonify({
+            "success": False,
+            "clash_detected": True,
+            "conflicts": list(dict.fromkeys(conflicts)),
+            "error": conflicts[0]
+        }), 409
+
+    for r in source_rows:
+        r["day"] = target_day
+        r["period"] = target_period
+        if isinstance(r.get("periods"), list):
+            r["periods"] = [target_period]
+    for r in target_rows:
+        r["day"] = day_a
+        r["period"] = period_a
+        if isinstance(r.get("periods"), list):
+            r["periods"] = [period_a]
+
+    db.save_timetable(all_rows, version_id=ver_id, department=dept)
+
+    current_user = get_current_user()
+    if current_user:
+        db.log_audit_action(
+            actor_id=current_user["id"],
+            actor_email=current_user["email"],
+            actor_role=current_user["primary_role"],
+            action="TIMETABLE_MANUAL_SWAP",
+            target_type="TIMETABLE_VERSION",
+            target_id=str(ver_id),
+            details={"section": section_a, "from": f"{day_a} {period_a}", "to": f"{target_day} {target_period}", "forced": force},
+            department_code=dept
+        )
+
+    return jsonify({
+        "success": True,
+        "message": f"Swapped {section_a}: {day_a} ({period_a}) ⇄ {target_day} ({target_period})"
+    })
 
 
 def normalize_sem_code(val):
