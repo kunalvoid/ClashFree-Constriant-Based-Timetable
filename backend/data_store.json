@@ -7168,9 +7168,9 @@
     {
       "day": "Tuesday",
       "day_order": 1,
-      "period": "9:00 AM - 10:00 AM",
+      "period": "10:00 AM - 11:00 AM",
       "periods": [
-        "9:00 AM - 10:00 AM"
+        "10:00 AM - 11:00 AM"
       ],
       "duration_periods": 1,
       "is_morning": true,
@@ -11776,7 +11776,7 @@
       "designation": "Assistant Professor",
       "college_id": 1,
       "account_status": "ACTIVE",
-      "password_hash": "pbkdf2:sha256:100000$580183f38fc44d3e9e41f4a07808927e$3699bfe0ca12cb4e0eb06c1592777fc6d36b1da8d1ea48aced3699ae40ce5bac",
+      "password_hash": "pbkdf2:sha256:100000$89bb48a56832ac9a50506af8a0fb2abd$ccda7f2bb56168ebece2550acf79904169824b769577b42206c7685639aaadaa",
       "created_at": "2026-11-20T00:20:21.463529"
     }
   ],
@@ -11892,7 +11892,88 @@
   ],
   "audit_logs": [
     {
-      "id": 130,
+      "id": 151,
+      "actor_id": "usr-sup-4e3160aa",
+      "actor_email": "patilkunal2466@gmail.com",
+      "actor_role": "SUPER_ADMIN",
+      "action": "LOGIN",
+      "target_type": "SESSION",
+      "target_id": "usr-sup-4e3160aa",
+      "details": {
+        "remember_me": true,
+        "department": "CSE"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:45:47",
+      "created_at": "2026-11-27T23:45:47.423144"
+    },
+    {
+      "id": 150,
+      "actor_id": "usr-sup-4e3160aa",
+      "actor_email": "patilkunal2466@gmail.com",
+      "actor_role": "SUPER_ADMIN",
+      "action": "LOGOUT",
+      "target_type": "SESSION",
+      "target_id": "usr-sup-4e3160aa",
+      "details": "None",
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:45:27",
+      "created_at": "2026-11-27T23:45:27.818973"
+    },
+    {
+      "id": 149,
+      "actor_id": "usr-sup-4e3160aa",
+      "actor_email": "patilkunal2466@gmail.com",
+      "actor_role": "SUPER_ADMIN",
+      "action": "LOGIN",
+      "target_type": "SESSION",
+      "target_id": "usr-sup-4e3160aa",
+      "details": {
+        "remember_me": true,
+        "department": "CSE"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:43:54",
+      "created_at": "2026-11-27T23:43:54.547859"
+    },
+    {
+      "id": 148,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "HOD",
+      "action": "LOGOUT",
+      "target_type": "SESSION",
+      "target_id": "usr-hod-cse-01",
+      "details": "None",
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:38:52",
+      "created_at": "2026-11-27T23:38:52.933923"
+    },
+    {
+      "id": 147,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "HOD",
+      "action": "TIMETABLE_MANUAL_SWAP",
+      "target_type": "TIMETABLE_VERSION",
+      "target_id": "38",
+      "details": {
+        "section": "A",
+        "from": "Tuesday 9:00 AM - 10:00 AM",
+        "to": "Tuesday 10:00 AM - 11:00 AM",
+        "forced": true
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:38:37",
+      "created_at": "2026-11-27T23:38:37.813271"
+    },
+    {
+      "id": 146,
       "actor_id": "usr-test-legacy",
       "actor_email": "legacy.test@clashfree.edu",
       "actor_role": "SUPER_ADMIN",
@@ -11919,11 +12000,30 @@
       },
       "college_id": 1,
       "department_code": "ECE",
-      "timestamp": "2026-11-27 23:21:43",
-      "created_at": "2026-11-27T23:21:43.299814"
+      "timestamp": "2026-11-27 23:36:37",
+      "created_at": "2026-11-27T23:36:37.654736"
     },
     {
-      "id": 129,
+      "id": 145,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "HOD",
+      "action": "TIMETABLE_MANUAL_SWAP",
+      "target_type": "TIMETABLE_VERSION",
+      "target_id": "999",
+      "details": {
+        "section": "Division A",
+        "from": "Monday 9:00 AM - 10:00 AM",
+        "to": "Tuesday 10:00 AM - 11:00 AM",
+        "forced": false
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:36:37",
+      "created_at": "2026-11-27T23:36:37.494330"
+    },
+    {
+      "id": 144,
       "actor_id": "usr-faculty-cse-01",
       "actor_email": "faculty.cse@clashfree.edu",
       "actor_role": "FACULTY",
@@ -11936,11 +12036,11 @@
       },
       "college_id": 1,
       "department_code": "CSE",
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.934951"
+      "timestamp": "2026-11-27 23:36:37",
+      "created_at": "2026-11-27T23:36:37.223409"
     },
     {
-      "id": 128,
+      "id": 143,
       "actor_id": "usr-faculty-cse-01",
       "actor_email": "faculty.cse@clashfree.edu",
       "actor_role": "USER",
@@ -11952,11 +12052,11 @@
       },
       "college_id": 1,
       "department_code": null,
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.884306"
+      "timestamp": "2026-11-27 23:36:37",
+      "created_at": "2026-11-27T23:36:37.180819"
     },
     {
-      "id": 127,
+      "id": 142,
       "actor_id": "usr-faculty-cse-01",
       "actor_email": "faculty.cse@clashfree.edu",
       "actor_role": "USER",
@@ -11968,96 +12068,96 @@
       },
       "college_id": 1,
       "department_code": null,
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.808056"
+      "timestamp": "2026-11-27 23:36:37",
+      "created_at": "2026-11-27T23:36:37.104847"
     },
     {
-      "id": 126,
+      "id": 141,
       "actor_id": "usr-superadmin-01",
       "actor_email": "superadmin@clashfree.edu",
       "actor_role": "SUPER_ADMIN",
       "action": "USER_DELETED",
       "target_type": "USER_ACCOUNT",
-      "target_id": "usr-fac-0e97f9fc",
+      "target_id": "usr-fac-ef0ff88f",
       "details": {
-        "deleted_user": "dr.kulkarni.5f1b20@college.edu"
+        "deleted_user": "dr.kulkarni.99efda@college.edu"
       },
       "college_id": 1,
       "department_code": null,
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.756205"
+      "timestamp": "2026-11-27 23:36:37",
+      "created_at": "2026-11-27T23:36:37.052227"
     },
     {
-      "id": 125,
-      "actor_id": "usr-fac-0e97f9fc",
-      "actor_email": "dr.kulkarni.5f1b20@college.edu",
+      "id": 140,
+      "actor_id": "usr-fac-ef0ff88f",
+      "actor_email": "dr.kulkarni.99efda@college.edu",
       "actor_role": "FACULTY",
       "action": "LOGIN",
       "target_type": "SESSION",
-      "target_id": "usr-fac-0e97f9fc",
+      "target_id": "usr-fac-ef0ff88f",
       "details": {
         "remember_me": false,
         "department": "CSE"
       },
       "college_id": 1,
       "department_code": "CSE",
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.728935"
+      "timestamp": "2026-11-27 23:36:37",
+      "created_at": "2026-11-27T23:36:37.025076"
     },
     {
-      "id": 124,
+      "id": 139,
       "actor_id": "usr-superadmin-01",
       "actor_email": "superadmin@clashfree.edu",
       "actor_role": "SUPER_ADMIN",
       "action": "ADMIN_PASSWORD_RESET",
       "target_type": "USER_ACCOUNT",
-      "target_id": "usr-fac-0e97f9fc",
+      "target_id": "usr-fac-ef0ff88f",
       "details": {
-        "user_email": "dr.kulkarni.5f1b20@college.edu"
+        "user_email": "dr.kulkarni.99efda@college.edu"
       },
       "college_id": 1,
       "department_code": null,
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.638195"
+      "timestamp": "2026-11-27 23:36:36",
+      "created_at": "2026-11-27T23:36:36.939796"
     },
     {
-      "id": 123,
-      "actor_id": "usr-fac-0e97f9fc",
-      "actor_email": "dr.kulkarni.5f1b20@college.edu",
+      "id": 138,
+      "actor_id": "usr-fac-ef0ff88f",
+      "actor_email": "dr.kulkarni.99efda@college.edu",
       "actor_role": "FACULTY",
       "action": "LOGIN",
       "target_type": "SESSION",
-      "target_id": "usr-fac-0e97f9fc",
+      "target_id": "usr-fac-ef0ff88f",
       "details": {
         "remember_me": false,
         "department": "CSE"
       },
       "college_id": 1,
       "department_code": "CSE",
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.568930"
+      "timestamp": "2026-11-27 23:36:36",
+      "created_at": "2026-11-27T23:36:36.877908"
     },
     {
-      "id": 122,
+      "id": 137,
       "actor_id": "usr-superadmin-01",
       "actor_email": "superadmin@clashfree.edu",
       "actor_role": "SUPER_ADMIN",
       "action": "USER_CREATED",
       "target_type": "USER_ACCOUNT",
-      "target_id": "usr-fac-0e97f9fc",
+      "target_id": "usr-fac-ef0ff88f",
       "details": {
-        "created_email": "dr.kulkarni.5f1b20@college.edu",
+        "created_email": "dr.kulkarni.99efda@college.edu",
         "role": "FACULTY",
         "department": "CSE",
         "designation": "Associate Professor"
       },
       "college_id": 1,
       "department_code": "CSE",
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.527277"
+      "timestamp": "2026-11-27 23:36:36",
+      "created_at": "2026-11-27T23:36:36.828810"
     },
     {
-      "id": 121,
+      "id": 136,
       "actor_id": "usr-hod-cse-01",
       "actor_email": "hod.cse@clashfree.edu",
       "actor_role": "HOD",
@@ -12071,11 +12171,11 @@
       },
       "college_id": 1,
       "department_code": "CSE",
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.318995"
+      "timestamp": "2026-11-27 23:36:36",
+      "created_at": "2026-11-27T23:36:36.621355"
     },
     {
-      "id": 120,
+      "id": 135,
       "actor_id": "usr-hod-cse-01",
       "actor_email": "hod.cse@clashfree.edu",
       "actor_role": "HOD",
@@ -12089,11 +12189,11 @@
       },
       "college_id": 1,
       "department_code": "CSE",
-      "timestamp": "2026-11-27 23:21:42",
-      "created_at": "2026-11-27T23:21:42.293411"
+      "timestamp": "2026-11-27 23:36:36",
+      "created_at": "2026-11-27T23:36:36.593994"
     },
     {
-      "id": 119,
+      "id": 134,
       "actor_id": "usr-hod-cse-01",
       "actor_email": "hod.cse@clashfree.edu",
       "actor_role": "USER",
@@ -12105,11 +12205,11 @@
       },
       "college_id": 1,
       "department_code": null,
-      "timestamp": "2026-11-27 23:21:41",
-      "created_at": "2026-11-27T23:21:41.883507"
+      "timestamp": "2026-11-27 23:36:36",
+      "created_at": "2026-11-27T23:36:36.168542"
     },
     {
-      "id": 118,
+      "id": 133,
       "actor_id": "usr-hod-cse-01",
       "actor_email": "hod.cse@clashfree.edu",
       "actor_role": "HOD",
@@ -12122,8 +12222,273 @@
       },
       "college_id": 1,
       "department_code": "CSE",
-      "timestamp": "2026-11-27 23:21:41",
-      "created_at": "2026-11-27T23:21:41.778601"
+      "timestamp": "2026-11-27 23:36:36",
+      "created_at": "2026-11-27T23:36:36.063808"
+    },
+    {
+      "id": 132,
+      "actor_id": "usr-test-legacy",
+      "actor_email": "legacy.test@clashfree.edu",
+      "actor_role": "SUPER_ADMIN",
+      "action": "EXCEL_IMPORT",
+      "target_type": "DEPARTMENT_RECORDS",
+      "target_id": "ECE",
+      "details": {
+        "department": "ECE",
+        "academic_year": "2026-2027",
+        "semester": "Semester 3",
+        "summary": {
+          "teaching_requirements_count": 13,
+          "faculty_count": 5,
+          "subjects_count": 7,
+          "divisions_count": 4,
+          "classrooms_count": 5,
+          "labs_count": 4,
+          "teaching_slots_count": 30,
+          "total_slots_count": 40,
+          "target_department": "ECE",
+          "target_academic_year": "2026-2027",
+          "target_semester": "Semester 3"
+        }
+      },
+      "college_id": 1,
+      "department_code": "ECE",
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.946429"
+    },
+    {
+      "id": 131,
+      "actor_id": "usr-faculty-cse-01",
+      "actor_email": "faculty.cse@clashfree.edu",
+      "actor_role": "FACULTY",
+      "action": "LOGIN",
+      "target_type": "SESSION",
+      "target_id": "usr-faculty-cse-01",
+      "details": {
+        "remember_me": false,
+        "department": "CSE"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.585034"
+    },
+    {
+      "id": 130,
+      "actor_id": "usr-faculty-cse-01",
+      "actor_email": "faculty.cse@clashfree.edu",
+      "actor_role": "USER",
+      "action": "PASSWORD_RESET_SUCCESS",
+      "target_type": "USER_ACCOUNT",
+      "target_id": "usr-faculty-cse-01",
+      "details": {
+        "reset_by": "USER_SELF_RESET"
+      },
+      "college_id": 1,
+      "department_code": null,
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.537422"
+    },
+    {
+      "id": 129,
+      "actor_id": "usr-faculty-cse-01",
+      "actor_email": "faculty.cse@clashfree.edu",
+      "actor_role": "USER",
+      "action": "PASSWORD_RESET_REQUEST",
+      "target_type": "USER_ACCOUNT",
+      "target_id": "usr-faculty-cse-01",
+      "details": {
+        "requested_email": "faculty.cse@clashfree.edu"
+      },
+      "college_id": 1,
+      "department_code": null,
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.471474"
+    },
+    {
+      "id": 128,
+      "actor_id": "usr-superadmin-01",
+      "actor_email": "superadmin@clashfree.edu",
+      "actor_role": "SUPER_ADMIN",
+      "action": "USER_DELETED",
+      "target_type": "USER_ACCOUNT",
+      "target_id": "usr-fac-fbab7493",
+      "details": {
+        "deleted_user": "dr.kulkarni.b495d0@college.edu"
+      },
+      "college_id": 1,
+      "department_code": null,
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.419233"
+    },
+    {
+      "id": 127,
+      "actor_id": "usr-fac-fbab7493",
+      "actor_email": "dr.kulkarni.b495d0@college.edu",
+      "actor_role": "FACULTY",
+      "action": "LOGIN",
+      "target_type": "SESSION",
+      "target_id": "usr-fac-fbab7493",
+      "details": {
+        "remember_me": false,
+        "department": "CSE"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.379257"
+    },
+    {
+      "id": 126,
+      "actor_id": "usr-superadmin-01",
+      "actor_email": "superadmin@clashfree.edu",
+      "actor_role": "SUPER_ADMIN",
+      "action": "ADMIN_PASSWORD_RESET",
+      "target_type": "USER_ACCOUNT",
+      "target_id": "usr-fac-fbab7493",
+      "details": {
+        "user_email": "dr.kulkarni.b495d0@college.edu"
+      },
+      "college_id": 1,
+      "department_code": null,
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.309043"
+    },
+    {
+      "id": 125,
+      "actor_id": "usr-fac-fbab7493",
+      "actor_email": "dr.kulkarni.b495d0@college.edu",
+      "actor_role": "FACULTY",
+      "action": "LOGIN",
+      "target_type": "SESSION",
+      "target_id": "usr-fac-fbab7493",
+      "details": {
+        "remember_me": false,
+        "department": "CSE"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.251724"
+    },
+    {
+      "id": 124,
+      "actor_id": "usr-superadmin-01",
+      "actor_email": "superadmin@clashfree.edu",
+      "actor_role": "SUPER_ADMIN",
+      "action": "USER_CREATED",
+      "target_type": "USER_ACCOUNT",
+      "target_id": "usr-fac-fbab7493",
+      "details": {
+        "created_email": "dr.kulkarni.b495d0@college.edu",
+        "role": "FACULTY",
+        "department": "CSE",
+        "designation": "Associate Professor"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:33:20",
+      "created_at": "2026-11-27T23:33:20.204437"
+    },
+    {
+      "id": 123,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "HOD",
+      "action": "REVOKE_ROLE",
+      "target_type": "ROLE_ASSIGNMENT",
+      "target_id": "usr-faculty-cse-01",
+      "details": {
+        "revoked_role": "TIMETABLE_CREATOR",
+        "department": "CSE",
+        "target_name": "Mrs. Sneha P. Desai"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:33:19",
+      "created_at": "2026-11-27T23:33:19.998490"
+    },
+    {
+      "id": 122,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "HOD",
+      "action": "ASSIGN_ROLE",
+      "target_type": "ROLE_ASSIGNMENT",
+      "target_id": "usr-faculty-cse-01",
+      "details": {
+        "assigned_role": "TIMETABLE_CREATOR",
+        "department": "CSE",
+        "target_name": "Mrs. Sneha P. Desai"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:33:19",
+      "created_at": "2026-11-27T23:33:19.973011"
+    },
+    {
+      "id": 121,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "USER",
+      "action": "PASSWORD_RESET_REQUEST",
+      "target_type": "USER_ACCOUNT",
+      "target_id": "usr-hod-cse-01",
+      "details": {
+        "requested_email": "hod.cse@clashfree.edu"
+      },
+      "college_id": 1,
+      "department_code": null,
+      "timestamp": "2026-11-27 23:33:19",
+      "created_at": "2026-11-27T23:33:19.564992"
+    },
+    {
+      "id": 120,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "HOD",
+      "action": "LOGIN",
+      "target_type": "SESSION",
+      "target_id": "usr-hod-cse-01",
+      "details": {
+        "remember_me": false,
+        "department": "CSE"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:33:19",
+      "created_at": "2026-11-27T23:33:19.466567"
+    },
+    {
+      "id": 119,
+      "actor_id": "usr-hod-cse-01",
+      "actor_email": "hod.cse@clashfree.edu",
+      "actor_role": "HOD",
+      "action": "LOGIN",
+      "target_type": "SESSION",
+      "target_id": "usr-hod-cse-01",
+      "details": {
+        "remember_me": true,
+        "department": "CSE"
+      },
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:25:06",
+      "created_at": "2026-11-27T23:25:06.821515"
+    },
+    {
+      "id": 118,
+      "actor_id": "usr-sup-4e3160aa",
+      "actor_email": "patilkunal2466@gmail.com",
+      "actor_role": "SUPER_ADMIN",
+      "action": "LOGOUT",
+      "target_type": "SESSION",
+      "target_id": "usr-sup-4e3160aa",
+      "details": "None",
+      "college_id": 1,
+      "department_code": "CSE",
+      "timestamp": "2026-11-27 23:24:12",
+      "created_at": "2026-11-27T23:24:12.767222"
     },
     {
       "id": 117,
